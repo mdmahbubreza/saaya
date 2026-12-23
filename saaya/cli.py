@@ -30,7 +30,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--db", metavar="FILE", help="Session database override (default: private local data directory)")
     commands = parser.add_subparsers(dest="command", required=True)
     walk = commands.add_parser("walk", help="Start a foreground walk with manual check-ins and optional Wi-Fi stops")
-    walk.add_argument("--demo", action="store_true", help="Preview a synthetic repeat without sensor access")
+    walk_mode = walk.add_mutually_exclusive_group()
+    walk_mode.add_argument("--auto", action="store_true", help="Offer timed Wi-Fi checks with a stop control")
+    walk_mode.add_argument("--demo", action="store_true", help="Preview a synthetic repeat without sensor access")
     commands.add_parser("tracker-help", help="Explain Android unknown tracker alerts")
     commands.add_parser("install", help="Install or update the standalone terminal command")
     remove = commands.add_parser("uninstall", help="Remove the managed command and keep local data")
@@ -109,7 +111,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if not sys.stdin.isatty() or not sys.stdout.isatty():
             parser.error("Walk mode needs an interactive terminal. Try walk --demo.")
         try:
-            run_walk(SessionStore(args.db or default_db()))
+            run_walk(SessionStore(args.db or default_db()), auto=args.auto)
         except (SessionError, ReportError, OSError, sqlite3.Error) as exc:
             parser.error(str(exc))
         return 0

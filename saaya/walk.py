@@ -1,6 +1,9 @@
 """User-led, foreground journey checks. Only aggregate summaries can be saved."""
 from collections import deque
+import os
 import secrets
+import select
+import sys
 import sqlite3
 import textwrap
 import time
@@ -12,6 +15,9 @@ GAP = 90
 WINDOW = 20 * 60
 MAX_CHECKS = 50
 MAX_SECONDS = 2 * 60 * 60
+AUTO_INTERVAL = 120
+AUTO_ATTEMPTS = 10
+AUTO_LIMIT = 20 * 60
 LIMITATION = "No result establishes following or safety. A router, shared transport or your own hotspot can repeat."
 HELP = ("If you feel unsafe, move to a safe public place and contact someone you trust "
         "or local emergency services. Do not wait for more samples. Saaya contacts nobody.")
@@ -35,11 +41,11 @@ def render_summary(value):
     lines = [f"Manual check-ins {value['check_ins']} | Concerns marked {value['concerns']}",
              f"Accepted Wi-Fi samples {value['wifi_samples']}"]
     if value["repeat_windows"]:
-        lines.append(f"Repeated Wi-Fi signal in {value['repeat_windows']} of {value['comparisons']} three-stop comparisons.")
+        lines.append(f"Repeated Wi-Fi signal in {value['repeat_windows']} of {value['comparisons']} three-sample comparisons.")
     elif value["comparisons"]:
-        lines.append(f"No common signal in {value['comparisons']} three-stop comparisons. Coverage is limited.")
+        lines.append(f"No common signal in {value['comparisons']} three-sample comparisons. Coverage is limited.")
     else:
-        lines.append("Insufficient data for a three-stop comparison.")
+        lines.append("Insufficient data for a three-sample comparison.")
     return "\n".join(textwrap.fill(line, width=54) for line in lines + [LIMITATION])
 
 
@@ -66,12 +72,14 @@ class Walk:
             return HELP
         return "Manual check-in recorded."
 
-    def compare(self, reader):
+    def compare(self, reader, *, automatic=False):
         if self.full():
             return "Walk full. Save or discard."
         try:
             when, tokens = reader(self._key)
         except wifi.Unavailable as error:
+            if automatic and not isinstance(error, wifi.NoResults):
+                raise
             return f"Skipped. {error}"
         if len(tokens) < 3:
             return "Skipped. Need at least three different fresh Wi-Fi access points."
@@ -82,16 +90,16 @@ class Walk:
         # Compare with the previous two stops, including possible returns to the first.
         for _, prior in list(self._recent)[-2:]:
             if 3 * len(tokens & prior) > len(tokens | prior):
-                return "Skipped. Wi-Fi surroundings are too similar to a recent stop."
+                return "Skipped. Wi-Fi surroundings are too similar to a recent sample."
         self._recent.append((when, tokens))
         self.summary["wifi_samples"] += 1
         if len(self._recent) < 3:
-            return f"Accepted {len(self._recent)}/3 stops in the current window."
+            return f"Accepted {len(self._recent)}/3 samples in the current window."
         self.summary["comparisons"] += 1
         if has_common_signal(self._recent):
             self.summary["repeat_windows"] += 1
-            return "REVIEW | A Wi-Fi signal appeared at all three stops. " + LIMITATION
-        return "No common signal across the last three stops. Coverage is limited."
+            return "REVIEW | A Wi-Fi signal appeared at all three samples. " + LIMITATION
+        return "No common signal across the last three samples. Coverage is limited."
 
     def clear(self):
         self._recent.clear()
@@ -115,7 +123,65 @@ def _clock():
         return time.monotonic()
 
 
-def run_walk(store, *, read=input, write=print, reader=None, clock=_clock):
+def _stop_requested(seconds):
+    # Keep the terminal in normal line mode. Recheck boot time after sleep.
+    if os.tcgetpgrp(sys.stdin.fileno()) != os.getpgrp():
+        raise OSError("Inactive terminal")
+    if select.select([sys.stdin], [], [], seconds)[0]:
+        if sys.stdin.readline() == "":
+            raise EOFError
+        return True
+    return False
+
+
+def _automatic(walk, *, walk_end, read, write, reader, clock, wait):
+    write("AUTO | Up to 10 Wi-Fi cache reads within 20 minutes. "
+          "First read now, then about every 2 minutes. "
+          "Addresses are compared temporarily in memory. No location check. "
+          "Keep Termux open. Press Enter to stop. " + LIMITATION)
+    if read("Start timed checks? [y/N]: ").strip().lower() != "y":
+        write("Automatic checks canceled.")
+        return
+    start = clock()
+    end = min(walk_end, start + AUTO_LIMIT)
+    due = start
+    attempts = 0
+    accepted = walk.summary["wifi_samples"]
+    try:
+        while attempts < AUTO_ATTEMPTS and not walk.full():
+            now = clock()
+            if now >= end or now < start:
+                write("Time limit reached or clock changed.")
+                break
+            if now < due:
+                if wait(min(5, due - now, end - now)):
+                    break
+                continue
+            if now - due > 30:
+                write("Timer delayed. Start again when the terminal is active.")
+                break
+            if wait(0):
+                break
+            attempts += 1
+            write(f"AUTO {attempts}/{AUTO_ATTEMPTS} | Reading cache")
+            write(walk.compare(reader, automatic=True))
+            due = clock() + AUTO_INTERVAL
+            if attempts == AUTO_ATTEMPTS or walk.full() or due >= end:
+                break
+            write("Next check in 2 min. Press Enter to stop.")
+    except wifi.Unavailable as exc:
+        write(f"Wi-Fi unavailable. {exc}")
+    except KeyboardInterrupt:
+        write("Timer interrupted.")
+    except (OSError, ValueError, AttributeError):
+        write("Automatic checks require an active terminal.")
+    finally:
+        count = walk.summary["wifi_samples"] - accepted
+        write(f"Auto stopped. Accepted {count} of {attempts} attempts.")
+
+
+def run_walk(store, *, read=input, write=print, reader=None, clock=_clock,
+             auto=False, wait=_stop_requested):
     walk = Walk()
     start = clock()
     output = write
@@ -125,11 +191,14 @@ def run_walk(store, *, read=input, write=print, reader=None, clock=_clock):
 
     write("SAAYA | Foreground walk | Nothing saved yet")
     write(HELP)
-    write("Only use this when stopped somewhere safe. No automatic monitoring.")
+    write("Use the controls only when stopped somewhere safe.")
     try:
         while True:
-            write("[C] Check in   [!] Concern   [T] Tracker help\n[W] Wi-Fi stop [R] Review    [S] Save and end\n[Q] Discard")
-            action = read("Walk: ").strip().lower()
+            if auto:
+                action, auto = "a", False
+            else:
+                write("[C] Check in   [!] Concern   [T] Tracker help\n[W] Wi-Fi stop [A] Auto      [R] Review\n[S] Save and end             [Q] Discard")
+                action = read("Walk: ").strip().lower()
             if action == "q":
                 return None
             if action == "t":
@@ -149,12 +218,17 @@ def run_walk(store, *, read=input, write=print, reader=None, clock=_clock):
                         continue
                     write(f"Saved walk {sid}")
                     return sid
-            elif action in ("c", "!", "w"):
+            elif action in ("c", "!", "w", "a"):
                 if clock() - start >= MAX_SECONDS or walk.full():
                     walk.clear()
                     write("Walk limit reached. Save or discard.")
                     if action == "!":
                         write(HELP)
+                    continue
+                if action == "a":
+                    _automatic(walk, walk_end=start + MAX_SECONDS, read=read, write=write,
+                               reader=reader or wifi.sample, clock=clock, wait=wait)
+                    write(render_summary(walk.summary))
                     continue
                 if action != "w":
                     write(walk.check_in(action == "!"))

@@ -1,4 +1,4 @@
-# Saaya 0.9.0 terminal guide
+# Saaya 0.10.0 terminal guide
 
 Run `python -m saaya` from the checkout with Python 3.10 or newer. An interactive terminal opens the menu. Redirected input or output shows help when no arguments are supplied. Use `python -m saaya dashboard --once` for scripts.
 
@@ -14,11 +14,11 @@ To remove the managed command, use `saaya uninstall --yes`. This keeps the check
 
 ```sh
 python scripts/build-terminal.py
-python dist/saaya-0.9.0.pyz --version
-python dist/saaya-0.9.0.pyz dashboard --demo mixed
+python dist/saaya-0.10.0.pyz --version
+python dist/saaya-0.10.0.pyz dashboard --demo mixed
 ```
 
-The build writes a Python zip archive with a fixed list of runtime sources and prints its SHA-256 checksum. It refuses to overwrite an existing build. Supply a fresh output path if needed. The archive runs with Python 3.10+ and can also install itself with `python dist/saaya-0.9.0.pyz install`. No private data, Kotlin files, screenshots or development tests are bundled.
+The build writes a Python zip archive with a fixed list of runtime sources and prints its SHA-256 checksum. It refuses to overwrite an existing build. Supply a fresh output path if needed. The archive runs with Python 3.10+ and can also install itself with `python dist/saaya-0.10.0.pyz install`. No private data, Kotlin files, screenshots or development tests are bundled.
 
 ## Verification
 

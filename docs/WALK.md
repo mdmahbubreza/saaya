@@ -13,14 +13,15 @@ Use the menu only while stopped somewhere safe. Choose a letter and press Enter.
 | C | Record one manual check-in. |
 | ! | Mark a concern, counted as one manual check-in, and show immediate guidance. |
 | T | Show instructions for Android's built-in unknown tracker alerts. |
+| A | Offer a timed run of up to ten cache reads. |
 | W | Ask before reading the Android Wi-Fi cache once. This is optional. |
 | R | Review this walk's counts. |
 | S | Review and confirm saving a new closed session. |
-| Q | Discard this unsaved walk. Ctrl+C or EOF also leave it unsaved. |
+| Q | Discard this unsaved walk. At the walk menu, Ctrl+C or EOF also exit without saving. |
 
 The dashboard selects a saved walk automatically. Use **J** to add travel details or **E** to export a summary. From the command line use `python -m saaya history`, followed by `python -m saaya report SESSION_ID`. Starting a walk leaves other sessions alone.
 
-Only the optional **W** action needs a Wi-Fi helper. A concern is your own observation. Saaya never converts check-ins into a risk score. It does not poll in the background, count missed check-ins, send alerts to contacts or monitor your route.
+Only **W** and **A** need a Wi-Fi helper. A concern is your own observation. Saaya never converts check-ins into a risk score. It does not install a background service, count missed check-ins, send alerts to contacts or monitor your route.
 
 ## Optional Wi-Fi cache comparison
 
@@ -36,13 +37,24 @@ The first diagnostic checks commands and environment markers. The second asks th
 
 If the read fails, check the matching add-on and client, Wi-Fi and Android location settings, and the permissions you choose to grant to Termux:API. A successful command can still return an empty or stale cache. Saaya does not change permissions or force a scan. If the feature is unavailable you can continue manual check-ins.
 
+## Automatic monitoring
+
+Use `python -m saaya walk --auto` or press **A** in an existing walk. Confirm with **Y** and Enter. The approval applies to one timed run. Declining returns to the walk menu without accessing the cache. An interactive terminal is required. There is no unattended start option.
+
+- Saaya reads the cache once immediately and waits two minutes after each read before trying again. It stops at ten attempts, a 20-minute deadline for starting reads, or the walk limit. It never forces a fresh scan. A skipped sample still uses one attempt.
+- Press **Enter** to stop. If a helper is active it can take up to its 10-second timeout to return. During the timed loop **Ctrl+C** also stops the timer. You can then use the walk menu. **S** saves after confirmation. **Q** discards the unsaved walk. Terminating the process loses unsaved counts.
+- Leave Termux active. The loop only runs inside that terminal process. Switching apps or locking the screen may delay or suspend it. Saaya cannot determine whether the Android display is visible. It stops if a check is over 30 seconds late instead of replaying missed checks. It does not restart automatically.
+- Missing helpers, helper errors or unusable permissions stop the timer. Empty or stale caches may improve, so Saaya tries again at the next scheduled time. Watch for the accepted sample count. Zero accepted samples means no usable coverage.
+- Manual and automatic readings within the same walk share a comparison window. Restarting the timer asks again and retains the existing walk. For an independent comparison, end the walk and start another.
+- A **REVIEW** notice appears only in the terminal. Timed samples do not establish that you moved. Even stationary phones can see changing Wi-Fi results. No Android notification, message or call is sent by this mode.
+
 ### Interpreting a walk
 
-At an ordinary stop, choose **W** and confirm. Repeat only when already stopped somewhere else during the same walk. Do not make a detour to test a result. No location data is needed or used to verify movement.
+For manual sampling at an ordinary stop, choose **W** and confirm. Repeat only when already stopped somewhere else during the same walk. Do not make a detour to test a result. No location data is needed or used to verify movement.
 
 - The helper provides the most recent Android scan cache. Saaya accepts entries at most 60 seconds old using Android's boot-relative timestamp. It rejects future timestamps, invalid or placeholder addresses and duplicates. Unsupported clocks produce an unavailable result.
-- Each stop needs at least three distinct usable access points. Two accepted reads must be at least 90 seconds apart. For each of the previous two eligible stops, the number of shared entries divided by the number in their union must be at most one third. This filters similar caches but cannot prove a change of place.
-- With three accepted stops within 20 minutes, Saaya checks for an exact access-point address present in all three. **REVIEW** indicates at least one such repeat. Windows can overlap. Two matching windows could involve different signals.
+- Each sample needs at least three distinct usable access points. Two accepted reads must be at least 90 seconds apart. For each of the previous two eligible samples, the number of shared entries divided by the number in their union must be at most one third. This filters similar caches but cannot prove a change of place.
+- With three accepted samples within 20 minutes, Saaya checks for an exact access-point address present in all three. **REVIEW** indicates at least one such repeat. Windows can overlap. Two matching windows could involve different signals.
 - The result is experimental. A stationary router, a bus hotspot or your own equipment can repeat. Ordinary phones may not advertise a Wi-Fi access point. Changing addresses, weak reception, sparse coverage and OS restrictions can hide repeats. No match cannot rule out a risk. The thresholds are engineering choices without measured detection accuracy.
 
 ### Separate Android tracker protection
@@ -53,7 +65,7 @@ For supported Bluetooth trackers, search Android Settings for **Unknown tracker 
 
 The optional helper can return network names and addresses. Saaya reads its output through a bounded pipe, discards unused fields and replaces addresses with keyed values for the current walk. A new random key is used for each walk. No linking across walks or address rotation is attempted. The last three accepted sets stay in process memory. Old entries are dropped during comparisons. Ending a walk drops these references. Python cannot promise immediate memory erasure. The helper and Android manage their own data independently.
 
-Saaya accepts up to 50 manual check-ins and Wi-Fi stops combined. It checks a two-hour limit when recording an entry. There is no background timer. Leaving the terminal open does not end the walk automatically. Use **Q** or save before leaving. Until saved, a terminated process loses the walk.
+Saaya accepts up to 50 manual check-ins and accepted Wi-Fi samples combined. It checks a two-hour limit when recording an entry. When the timer ends, the walk stays open for review. Use **Q** or save before leaving. Until saved, a terminated process loses the walk.
 
 A confirmed save writes only five counters and normal session bookkeeping. Creation and closure timestamps both describe when you saved. Optional travel details are separate. Exports include the counters and their limitations. The original report analysis section covers imported files only. Walk counters are separate from imported snapshot counts. Session deletion and expiry remove the associated counters. Exported files remain independent.
 
@@ -63,5 +75,6 @@ A confirmed save writes only five counters and normal session bookkeeping. Creat
 2. Start a walk, press **C**, **!**, **R** and **Q**. Expect two check-ins with one concern and no saved record.
 3. Start another walk and save a single check-in. Reopen it, export JSON, and confirm your chosen file contains only summary information. Delete the sample record and export separately.
 4. If using the optional helper, run the readiness check. Test an unavailable or empty cache and confirm no stop is added. During normal travel only, check naturally separated stops if convenient. Record whether readings were usable. A successful demo is not handset validation.
+5. For a timer check, choose **A** and decline. Confirm no helper ran. Try again, confirm and press Enter after the first read. Verify the timer stops and you can review or discard the walk.
 
 [Android Wi-Fi scan behavior](https://developer.android.com/develop/connectivity/wifi/wifi-scan) · [ScanResult timestamp](https://developer.android.com/reference/android/net/wifi/ScanResult#timestamp) · [Termux Wi-Fi helper](https://github.com/termux/termux-api/blob/master/app/src/main/java/com/termux/api/apis/WifiAPI.java)

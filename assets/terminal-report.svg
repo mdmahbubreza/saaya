@@ -3,7 +3,7 @@
 <circle cx="35" cy="36" r="8" fill="#e7b774"/><circle cx="63" cy="36" r="8" fill="#91bab7"/><circle cx="91" cy="36" r="8" fill="#52767b"/>
 <g font-family="DejaVu Sans Mono, monospace" font-size="24" fill="#e3ebe6" xml:space="preserve"><text x="435" y="44" text-anchor="middle" fill="#bbcfce">saaya  /  report review</text>
 <text y="116" x="30"><tspan fill="#8fd6c2">saaya </tspan><tspan fill="#f3c984">❯ </tspan>python -m saaya dashboard --demo stale</text>
-<text y="148" x="30">SAAYA 0.9.0 | SYNTHETIC DEMO</text>
+<text y="148" x="30">SAAYA 0.10.0 | SYNTHETIC DEMO</text>
 <text y="180" x="30">==========================================</text>
 <text y="212" x="30">Scenario: stale</text>
 <text y="244" x="30">No data saved; no sensors accessed.</text>

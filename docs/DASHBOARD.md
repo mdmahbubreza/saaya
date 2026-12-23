@@ -2,7 +2,7 @@
 
 ## Interaction
 
-Run `python -m saaya` from the cloned repository in Termux. The explicit `dashboard` subcommand also works. The menu works on narrow terminals without extra packages, ANSI color dependence or fullscreen terminal requirements. It displays a list of saved sessions, their lifecycle status, an explicitly selected session and aggregate count summaries. Use Enter after each action. No automatic scanning or background activity is initiated.
+Run `python -m saaya` from the cloned repository in Termux. The explicit `dashboard` subcommand also works. The menu works on narrow terminals without extra packages, ANSI color dependence or fullscreen terminal requirements. It displays a list of saved sessions, their lifecycle status, an explicitly selected session and aggregate count summaries. Use Enter after each action. Opening the menu never starts Wi-Fi checks. Choose **W** then **A** and confirm to use [automatic monitoring](WALK.md#automatic-monitoring).
 
 | Key | Action |
 |---|---|

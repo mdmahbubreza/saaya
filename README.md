@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Python-3.10%2B-376C85?style=flat-square" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/Storage-SQLite-416963?style=flat-square" alt="Storage · SQLite" />
   <img src="https://img.shields.io/badge/Runtime-Offline-956537?style=flat-square" alt="Offline runtime" />
-  <img src="https://img.shields.io/badge/CLI-0.9.0-293B49?style=flat-square" alt="CLI 0.9.0" />
+  <img src="https://img.shields.io/badge/CLI-0.10.0-293B49?style=flat-square" alt="CLI 0.10.0" />
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
   <a href="#privacy">Privacy</a>
 </p>
 
-**Saaya** is a terminal tool for one Android phone. Check in on a walk, mark a concern, and decide whether to keep a local summary. With a compatible Termux:API service, you can also compare recent Wi-Fi access points at separate stops. No Saaya APK, root access or external hardware is required.
+**Saaya** is a terminal tool for one Android phone. Check in on a walk, mark a concern, and decide whether to keep a local summary. With a compatible Termux:API service, you can also compare recent Wi-Fi results manually or on a timer. No Saaya APK, root access or external hardware is required.
 
 > *रास्ते चाहे जो भी हों, अपने सफ़र का हिसाब अपने पास रहे।*
 
@@ -60,6 +60,18 @@ git pull --ff-only
 python -m saaya
 ```
 
+## ⏱️ Automatic monitoring
+
+From the cloned folder, run the following with a compatible Termux:API service and Wi-Fi permissions.
+
+```sh
+python -m saaya walk --auto
+```
+
+Press **Y** and Enter to confirm. Saaya checks the Android Wi-Fi cache immediately, then about every two minutes. It stops after ten attempts or 20 minutes, whichever comes first. **Press Enter to stop early.** Review the summary, then choose **S** to save or **Q** to discard. No data is saved automatically.
+
+Keep the Termux session active. Saaya displays repeat notices in the terminal. It does not start a background service, verify movement or guarantee screen-off coverage. See [setup and timer behavior](docs/WALK.md#automatic-monitoring).
+
 ## 🚶 Start a walk
 
 Run `python -m saaya walk` or press **W** on the dashboard. Only use the menu when stopped somewhere safe.
@@ -68,13 +80,13 @@ Run `python -m saaya walk` or press **W** on the dashboard. Only use the menu wh
 |---|---|
 | **C** / **!** | Check in or mark a concern. Both work with plain Termux. |
 | **T** | Read how to find Android's unknown tracker alerts. |
-| **W** | Confirm one optional Wi-Fi cache read at a new stop. |
+| **W** / **A** | Check the Wi-Fi cache once or start a timed run. |
 | **R** | Review your counts. |
 | **S** / **Q** | Confirm a local save or discard the walk. |
 
 **Optional Wi-Fi mode** requires `termux-wifi-scaninfo`, a compatible Termux:API service and Android permissions. Run `python -m saaya doctor --check-wifi --yes` for one test read. This processes addresses temporarily in memory. Plain Termux users can skip it.
 
-Three accepted stops within 20 minutes can produce a **REVIEW** notice if a Wi-Fi access point appears at all three. Stops need fresh results, at least 90 seconds between reads and enough change in the surrounding networks. These thresholds are experimental. See [setup, limitations and phone checks](docs/WALK.md).
+Three accepted samples within 20 minutes can produce a **REVIEW** notice if a Wi-Fi access point appears in all three. Samples need fresh results, at least 90 seconds between reads and enough change in the surrounding networks. These thresholds are experimental. See [setup, limitations and phone checks](docs/WALK.md).
 
 <p align="center">
   <a href="assets/terminal-walk.svg"><img src="assets/terminal-walk.svg" alt="Synthetic three-stop walk with a repeat notice and Android tracker help" width="540" /></a>
@@ -129,7 +141,7 @@ Press **Enter** after each selection. Try **S → J → F → E → Q**.
 
 ```mermaid
 flowchart LR
-    W[Foreground check-ins and optional Wi-Fi stops] --> M[In-memory review]
+    W[Manual check-ins and optional timed Wi-Fi checks] --> M[In-memory review]
     M -->|Save counts on request| C
     A[Journey entered in Termux] --> C[(Local SQLite)]
     B[Optional saved report] --> V[Validate fields and counts]

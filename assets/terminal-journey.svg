@@ -2,14 +2,14 @@
 <rect width="870" height="788" fill="#101a22" rx="22"/><path fill="#192831" d="M22 0H848Q870 0 870 22V72H0V22Q0 0 22 0"/>
 <circle cx="35" cy="36" r="8" fill="#e7b774"/><circle cx="63" cy="36" r="8" fill="#91bab7"/><circle cx="91" cy="36" r="8" fill="#52767b"/>
 <g font-family="DejaVu Sans Mono, monospace" font-size="24" fill="#e3ebe6" xml:space="preserve"><text x="435" y="44" text-anchor="middle" fill="#bbcfce">saaya  /  journey log</text>
-<text y="116" x="30">SAAYA 0.9.0 | Local session dashboard</text>
+<text y="116" x="30">SAAYA 0.10.0 | Local session dashboard</text>
 <text y="148" x="30">==========================================</text>
 <text y="180" x="30">No background scanning. Walk mode is user-led. No</text>
 <text y="212" x="30">result establishes safety or following.</text>
 <text y="276" x="30">Saved sessions: 1</text>
-<text y="308" x="30">   1. c7d5643c  CLOSED  0 snapshots</text>
+<text y="308" x="30">   1. 900b0fc1  CLOSED  0 snapshots</text>
 <text y="372" x="30">SELECTED SESSION | CLOSED</text>
-<text y="404" x="30">c7d5643c43f346959bd8b442f730176a</text>
+<text y="404" x="30">900b0fc105574657ac79ddafeac0c8d0</text>
 <text y="436" x="30">Self-reported journey: walking</text>
 <text y="468" x="30">Duration: 20 min</text>
 <text y="500" x="30">Distance: 1200 m</text>

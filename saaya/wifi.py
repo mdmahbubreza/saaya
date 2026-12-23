@@ -1,4 +1,4 @@
-"""One confirmed read of Android's cache. No active scanning or raw logging."""
+"""Read Android's cache for a user-approved check. No active scanning or raw logging."""
 import hashlib
 import json
 import os
@@ -20,6 +20,10 @@ FRESH_SECONDS = 60
 
 class Unavailable(Exception):
     """Only fixed user-facing messages may cross the helper boundary."""
+
+
+class NoResults(Unavailable):
+    """Temporary lack of fresh observations, eligible for a later scheduled read."""
 
 
 def boot_time():
@@ -73,7 +77,7 @@ def fresh_tokens(raw, now_us, key):
     if not isinstance(rows, list) or len(rows) > 2048:
         raise Unavailable("Unsupported Wi-Fi response.")
     if not rows:
-        raise Unavailable("Empty Wi-Fi cache. Coverage unknown.")
+        raise NoResults("Empty Wi-Fi cache. Coverage unknown.")
     tokens = set()
     for row in rows:
         if not isinstance(row, dict):
@@ -90,7 +94,7 @@ def fresh_tokens(raw, now_us, key):
             continue
         tokens.add(hashlib.blake2s(address.encode("ascii"), key=key, digest_size=16).digest())
     if not tokens:
-        raise Unavailable("No usable Wi-Fi results from the last 60 seconds.")
+        raise NoResults("No usable Wi-Fi results from the last 60 seconds.")
     return frozenset(tokens)
 
 

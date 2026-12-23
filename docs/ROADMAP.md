@@ -15,5 +15,6 @@ The active target is the Termux terminal. Earlier Android prototype work is reta
 | 7 | [Direct terminal launch, journey entry, exports and optional packaging](TERMINAL.md) | CLI 0.8.0 host tests passed. Physical Termux check pending |
 | 8 | [Foreground check-ins and Wi-Fi cache comparisons](WALK.md) | CLI 0.9.0 implemented. Thresholds experimental |
 | 9 | Readiness diagnostic, private walk history and exports | Host workflow verified. Handset tests pending |
+| 10 | [Opt-in timed Wi-Fi checks](WALK.md#automatic-monitoring) | CLI 0.10.0 host tests passed. Physical Termux check pending |
 
 Gate: do not describe the project as validated following detection until appropriate testing supports its claims; radio recurrence alone is not proof of intent or identity.
