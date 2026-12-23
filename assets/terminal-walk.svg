@@ -1,22 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 870 788" width="870" height="788" role="img"><title>Saaya terminal · Walk demo</title>
-<rect width="870" height="788" fill="#101a22" rx="22"/><path fill="#192831" d="M22 0H848Q870 0 870 22V72H0V22Q0 0 22 0"/>
-<circle cx="35" cy="36" r="8" fill="#e7b774"/><circle cx="63" cy="36" r="8" fill="#91bab7"/><circle cx="91" cy="36" r="8" fill="#52767b"/>
-<g font-family="DejaVu Sans Mono, monospace" font-size="24" fill="#e3ebe6" xml:space="preserve"><text x="435" y="44" text-anchor="middle" fill="#bbcfce">saaya  /  walk demo</text>
-<text y="116" x="30"><tspan fill="#8fd6c2">saaya </tspan><tspan fill="#f3c984">❯ </tspan>python -m saaya walk --demo</text>
-<text y="148" x="30">SYNTHETIC WALK | No radio or storage access</text>
-<text y="180" x="30">Accepted 1/3 samples in the current window.</text>
-<text y="212" x="30">Accepted 2/3 samples in the current window.</text>
-<text y="244" x="30">REVIEW | A Wi-Fi signal appeared at all three samples.</text>
-<text y="276" x="30">No result establishes following or safety. A router,</text>
-<text y="308" x="30">shared transport or your own hotspot can repeat.</text>
-<text y="372" x="30"><tspan fill="#8fd6c2">saaya </tspan><tspan fill="#f3c984">❯ </tspan>python -m saaya tracker-help</text>
-<text y="404" x="30">If you feel unsafe, move to a safe public place and</text>
-<text y="436" x="30">contact someone you trust or local emergency services.</text>
-<text y="468" x="30">Do not wait for more samples. Saaya contacts nobody.</text>
-<text y="500" x="30">On supported Android phones, search Settings for</text>
-<text y="532" x="30">Unknown tracker alerts. Open an alert to review it, or</text>
-<text y="564" x="30">use Scan now. A nearby tracker may simply be</text>
-<text y="596" x="30">misplaced. Saaya cannot read those alerts or scan for</text>
-<text y="628" x="30">Bluetooth trackers.</text>
-<text y="660" x="30"><tspan fill="#8fd6c2">saaya </tspan><tspan fill="#f3c984">❯ </tspan></text>
-<rect x="145.6" y="638" width="13" height="26" fill="#efc181"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 686 352" role="img">
+<title>saaya / synthetic walk</title>
+<rect width="686" height="352" rx="16" fill="#101a22"/>
+<path fill="#192831" d="M16 0H670Q686 0 686 16V52H0V16Q0 0 16 0"/>
+<circle cx="23" cy="26" r="6" fill="#f1c478"/><circle cx="44" cy="26" r="6" fill="#83d9a4"/><circle cx="65" cy="26" r="6" fill="#52767b"/>
+<g font-family="DejaVu Sans Mono, monospace" font-size="20" xml:space="preserve">
+<text x="343.0" y="33" text-anchor="middle" font-size="14" fill="#a9c4c8">saaya / synthetic walk</text>
+<text x="24" y="96"><tspan fill="#66ddd2" font-weight="bold">SAAYA 0.11.0 | SYNTHETIC WALK</tspan></text>
+<text x="24" y="124"><tspan fill="#9bb0b7" font-weight="normal">----------------------------------------------------</tspan></text>
+<text x="24" y="152"><tspan fill="#9bb0b7" font-weight="normal">No radio or storage access</tspan></text>
+<text x="24" y="180"><tspan fill="#83d9a4" font-weight="bold">Accepted 1/3 samples in the current window.</tspan></text>
+<text x="24" y="208"><tspan fill="#83d9a4" font-weight="bold">Accepted 2/3 samples in the current window.</tspan></text>
+<text x="24" y="236"><tspan fill="#f1c478" font-weight="bold">REVIEW | A Wi-Fi signal appeared at all three</tspan></text>
+<text x="24" y="264"><tspan fill="#f1c478" font-weight="bold">samples. No result establishes following or safety.</tspan></text>
+<text x="24" y="292"><tspan fill="#f1c478" font-weight="bold">A router, shared transport or your own hotspot can</tspan></text>
+<text x="24" y="320"><tspan fill="#f1c478" font-weight="bold">repeat.</tspan></text>
+</g></svg>

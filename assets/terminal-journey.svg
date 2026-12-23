@@ -1,23 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 870 788" width="870" height="788" role="img"><title>Saaya terminal · Journey log</title>
-<rect width="870" height="788" fill="#101a22" rx="22"/><path fill="#192831" d="M22 0H848Q870 0 870 22V72H0V22Q0 0 22 0"/>
-<circle cx="35" cy="36" r="8" fill="#e7b774"/><circle cx="63" cy="36" r="8" fill="#91bab7"/><circle cx="91" cy="36" r="8" fill="#52767b"/>
-<g font-family="DejaVu Sans Mono, monospace" font-size="24" fill="#e3ebe6" xml:space="preserve"><text x="435" y="44" text-anchor="middle" fill="#bbcfce">saaya  /  journey log</text>
-<text y="116" x="30">SAAYA 0.10.0 | Local session dashboard</text>
-<text y="148" x="30">==========================================</text>
-<text y="180" x="30">No background scanning. Walk mode is user-led. No</text>
-<text y="212" x="30">result establishes safety or following.</text>
-<text y="276" x="30">Saved sessions: 1</text>
-<text y="308" x="30">   1. 900b0fc1  CLOSED  0 snapshots</text>
-<text y="372" x="30">SELECTED SESSION | CLOSED</text>
-<text y="404" x="30">900b0fc105574657ac79ddafeac0c8d0</text>
-<text y="436" x="30">Self-reported journey: walking</text>
-<text y="468" x="30">Duration: 20 min</text>
-<text y="500" x="30">Distance: 1200 m</text>
-<text y="532" x="30">No reports imported. Use J for travel details.</text>
-<text y="596" x="30">[W] Walk    [T] Tracker help</text>
-<text y="628" x="30">[S] Start   [O] Select   [I] Import</text>
-<text y="660" x="30">[F] Finish  [D] Delete   [R] Refresh</text>
-<text y="692" x="30">[J] Journey [E] Export   [Q] Quit</text>
-<text y="724" x="30">[N] Optional local reminder</text>
-<text y="756" x="30">Action: </text>
-<rect x="145.6" y="734" width="13" height="26" fill="#efc181"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 686 912" role="img">
+<title>saaya / saved journey</title>
+<rect width="686" height="912" rx="16" fill="#101a22"/>
+<path fill="#192831" d="M16 0H670Q686 0 686 16V52H0V16Q0 0 16 0"/>
+<circle cx="23" cy="26" r="6" fill="#f1c478"/><circle cx="44" cy="26" r="6" fill="#83d9a4"/><circle cx="65" cy="26" r="6" fill="#52767b"/>
+<g font-family="DejaVu Sans Mono, monospace" font-size="20" xml:space="preserve">
+<text x="343.0" y="33" text-anchor="middle" font-size="14" fill="#a9c4c8">saaya / saved journey</text>
+<text x="24" y="96"><tspan fill="#66ddd2" font-weight="bold">  ____       _       _    __   __    _</tspan></text>
+<text x="24" y="124"><tspan fill="#66ddd2" font-weight="bold"> / ___|     / \     / \   \ \ / /   / \</tspan></text>
+<text x="24" y="152"><tspan fill="#66ddd2" font-weight="bold"> \___ \    / _ \   / _ \   \ V /   / _ \</tspan></text>
+<text x="24" y="180"><tspan fill="#66ddd2" font-weight="bold">  ___) |  / ___ \ / ___ \   | |   / ___ \</tspan></text>
+<text x="24" y="208"><tspan fill="#66ddd2" font-weight="bold"> |____/  /_/   \_\ /_/   \_\  |_|  /_/   \_\</tspan></text>
+<text x="24" y="236"><tspan fill="#66ddd2" font-weight="bold">SAAYA 0.11.0 | Local session dashboard</tspan></text>
+<text x="24" y="264"><tspan fill="#9bb0b7" font-weight="normal">----------------------------------------------------</tspan></text>
+<text x="24" y="292"><tspan fill="#9bb0b7" font-weight="normal">Offline | Local storage | User-controlled</tspan></text>
+<text x="24" y="320"><tspan fill="#f1c478" font-weight="bold">No background scanning. Walk mode is user-led. No</tspan></text>
+<text x="24" y="348"><tspan fill="#f1c478" font-weight="bold">result establishes safety or following.</tspan></text>
+<text x="24" y="404"><tspan fill="#66ddd2" font-weight="bold">SAVED SESSIONS: 1</tspan></text>
+<text x="24" y="432"><tspan fill="#9bb0b7" font-weight="normal">   1. 388a323d  CLOSED  0 snapshots</tspan></text>
+<text x="24" y="488"><tspan fill="#66ddd2" font-weight="bold">SELECTED SESSION | CLOSED</tspan></text>
+<text x="24" y="516"><tspan fill="#9bb0b7" font-weight="normal">388a323d818f4c2c983e39d08a16dd5e</tspan></text>
+<text x="24" y="544"><tspan fill="#dce6e9" font-weight="bold">Self-reported journey: walking</tspan></text>
+<text x="24" y="572"><tspan fill="#dce6e9" font-weight="normal">Duration: 20 min</tspan></text>
+<text x="24" y="600"><tspan fill="#dce6e9" font-weight="normal">Distance: 1200 m</tspan></text>
+<text x="24" y="628"><tspan fill="#9bb0b7" font-weight="normal">No reports imported. Use J for travel details.</tspan></text>
+<text x="24" y="684"><tspan fill="#66ddd2" font-weight="bold">ACTIONS</tspan></text>
+<text x="24" y="712"><tspan fill="#66ddd2" font-weight="bold">[W]</tspan><tspan fill="#dce6e9" font-weight="normal"> Walk             </tspan><tspan fill="#66ddd2" font-weight="bold">[T]</tspan><tspan fill="#dce6e9" font-weight="normal"> Tracker help</tspan></text>
+<text x="24" y="740"><tspan fill="#66ddd2" font-weight="bold">[S]</tspan><tspan fill="#dce6e9" font-weight="normal"> Start session    </tspan><tspan fill="#66ddd2" font-weight="bold">[O]</tspan><tspan fill="#dce6e9" font-weight="normal"> Select session</tspan></text>
+<text x="24" y="768"><tspan fill="#66ddd2" font-weight="bold">[J]</tspan><tspan fill="#dce6e9" font-weight="normal"> Journey          </tspan><tspan fill="#66ddd2" font-weight="bold">[E]</tspan><tspan fill="#dce6e9" font-weight="normal"> Export report</tspan></text>
+<text x="24" y="796"><tspan fill="#66ddd2" font-weight="bold">[I]</tspan><tspan fill="#dce6e9" font-weight="normal"> Import report    </tspan><tspan fill="#66ddd2" font-weight="bold">[F]</tspan><tspan fill="#dce6e9" font-weight="normal"> Finish session</tspan></text>
+<text x="24" y="824"><tspan fill="#66ddd2" font-weight="bold">[R]</tspan><tspan fill="#dce6e9" font-weight="normal"> Refresh          </tspan><tspan fill="#66ddd2" font-weight="bold">[N]</tspan><tspan fill="#dce6e9" font-weight="normal"> Local reminder</tspan></text>
+<text x="24" y="852"><tspan fill="#66ddd2" font-weight="bold">[D]</tspan><tspan fill="#dce6e9" font-weight="normal"> Delete session   </tspan><tspan fill="#66ddd2" font-weight="bold">[Q]</tspan><tspan fill="#dce6e9" font-weight="normal"> Quit</tspan></text>
+<text x="24" y="880"><tspan fill="#66ddd2" font-weight="bold">Action: </tspan></text>
+</g></svg>

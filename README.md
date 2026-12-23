@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Python-3.10%2B-376C85?style=flat-square" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/Storage-SQLite-416963?style=flat-square" alt="Storage · SQLite" />
   <img src="https://img.shields.io/badge/Runtime-Offline-956537?style=flat-square" alt="Offline runtime" />
-  <img src="https://img.shields.io/badge/CLI-0.10.0-293B49?style=flat-square" alt="CLI 0.10.0" />
+  <img src="https://img.shields.io/badge/CLI-0.11.0-293B49?style=flat-square" alt="CLI 0.11.0" />
 </p>
 
 <p align="center">
@@ -70,7 +70,7 @@ python -m saaya walk --auto
 
 Press **Y** and Enter to confirm. Saaya checks the Android Wi-Fi cache immediately, then about every two minutes. It stops after ten attempts or 20 minutes, whichever comes first. **Press Enter to stop early.** Review the summary, then choose **S** to save or **Q** to discard. No data is saved automatically.
 
-Keep the Termux session active. Saaya displays repeat notices in the terminal. It does not start a background service, verify movement or guarantee screen-off coverage. See [setup and timer behavior](docs/WALK.md#automatic-monitoring).
+Keep the Termux session active. The live display shows an attempt progress bar, accepted sample messages and a countdown until the next planned read. The bar measures attempts, not coverage or safety. The countdown refreshes about every five seconds in a compatible interactive terminal. Saaya displays repeat notices in the terminal. It does not start a background service, verify movement or guarantee screen-off coverage. See [setup and timer behavior](docs/WALK.md#automatic-monitoring).
 
 ## 🚶 Start a walk
 
@@ -89,7 +89,7 @@ Run `python -m saaya walk` or press **W** on the dashboard. Only use the menu wh
 Three accepted samples within 20 minutes can produce a **REVIEW** notice if a Wi-Fi access point appears in all three. Samples need fresh results, at least 90 seconds between reads and enough change in the surrounding networks. These thresholds are experimental. See [setup, limitations and phone checks](docs/WALK.md).
 
 <p align="center">
-  <a href="assets/terminal-walk.svg"><img src="assets/terminal-walk.svg" alt="Synthetic three-stop walk with a repeat notice and Android tracker help" width="540" /></a>
+  <a href="assets/terminal-walk.svg"><img src="assets/terminal-walk.svg" alt="Synthetic three-sample walk with an amber repeat review notice" width="540" /></a>
 </p>
 
 <a id="screens"></a>
@@ -110,7 +110,25 @@ Three accepted samples within 20 minutes can produce a **REVIEW** notice if a Wi
   </tr>
 </table>
 
-These SVG captures show the running CLI in a host terminal emulator using sample data. Select either image for a larger view.
+<p align="center">
+  <a href="assets/terminal-auto.svg"><img src="assets/terminal-auto.svg" alt="Automatic monitoring with one attempted read, one accepted sample and a live two-minute countdown" width="540" /></a>
+</p>
+
+These SVG previews were rendered from actual CLI output captured in a host terminal with sample data. The automatic monitoring preview uses a simulated Wi-Fi helper, not live Android sensor results. Select an image for a larger view.
+
+### Terminal appearance
+
+The dashboard uses cyan headings and keyboard shortcuts, green for successful technical operations, amber for review notices or limited data, and red for unavailable features or errors. Colour never indicates whether you are safe. Menus adapt to narrow screens without installing a UI library.
+
+For plain text and no in-place countdown, put `--plain` before the command. Redirected output automatically uses plain text, and the `NO_COLOR` environment variable is respected.
+
+```sh
+python -m saaya --plain dashboard
+python -m saaya --plain walk --auto
+NO_COLOR=1 python -m saaya
+```
+
+The same checks, warnings and stop controls are available in plain mode.
 
 <a id="controls"></a>
 ## ⌨️ Dashboard controls
@@ -178,6 +196,7 @@ You can remove a session with **D**. To remove all sessions closed at least 30 d
 
 | Component | Location |
 |---|---|
+| Terminal style and responsive controls | [saaya/terminal.py](saaya/terminal.py) |
 | Terminal commands and dashboard | [saaya/cli.py](saaya/cli.py) · [saaya/dashboard.py](saaya/dashboard.py) |
 | Walk and optional cache reader | [saaya/walk.py](saaya/walk.py) · [saaya/wifi.py](saaya/wifi.py) |
 | Validation and summaries | [saaya/feasibility.py](saaya/feasibility.py) · [saaya/analysis.py](saaya/analysis.py) |

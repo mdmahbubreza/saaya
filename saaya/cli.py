@@ -22,10 +22,12 @@ from .journey import MODES, JourneyError, gps_quality
 from .export import write_export
 from .field import evaluate
 from .walk import run_walk, demo, TRACKERS, HELP
+from .terminal import Console, Theme
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="saaya", description="Offline Termux session and report tools. Run saaya to open the dashboard.")
+    parser.add_argument("--plain", action="store_true", help="Disable ANSI colours and live countdowns")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--db", metavar="FILE", help="Session database override (default: private local data directory)")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -94,24 +96,25 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                        metavar=("MIN", "BASE_START", "BASE_END", "TEST_START", "TEST_END"),
                        help="Equal-length unplugged trials, whole percentages")
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv:
+    if not argv or argv == ["--plain"]:
         if not sys.stdin.isatty() or not sys.stdout.isatty():
             parser.print_help()
             return 0
-        argv = ["dashboard"]
+        argv += ["dashboard"]
     args = parser.parse_args(argv)
+    ui = Console(theme=Theme.detect(plain=args.plain))
     if args.command == "tracker-help":
-        print(HELP)
-        print(TRACKERS)
+        ui.say(HELP, "warn")
+        ui.say(TRACKERS)
         return 0
     if args.command == "walk":
         if args.demo:
-            print(demo())
+            ui.emit(demo(ui.theme))
             return 0
         if not sys.stdin.isatty() or not sys.stdout.isatty():
             parser.error("Walk mode needs an interactive terminal. Try walk --demo.")
         try:
-            run_walk(SessionStore(args.db or default_db()), auto=args.auto)
+            run_walk(SessionStore(args.db or default_db()), auto=args.auto, console=ui)
         except (SessionError, ReportError, OSError, sqlite3.Error) as exc:
             parser.error(str(exc))
         return 0
@@ -169,11 +172,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.demo:
             if args.session:
                 parser.error("--demo cannot select a saved session")
-            print(render_demo(args.demo))
+            ui.emit(render_demo(args.demo, theme=ui.theme))
             return 0
         if not args.once and not sys.stdin.isatty():
             parser.error("Interactive dashboard needs a terminal. Use --once or --demo.")
-        return run_dashboard(SessionStore(args.db or default_db()), selected=args.session, once=args.once)
+        return run_dashboard(SessionStore(args.db or default_db()), selected=args.session, once=args.once, console=ui)
     if args.command == "simulate":
         print(json.dumps(simulate(args.scenario), indent=2))
         return 0
@@ -242,22 +245,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.json:
             print(json.dumps(report, indent=2))
         else:
-            print(f"Saaya {__version__} | Capability prerequisites")
-            print("-" * 54)
+            ui.emit(ui.theme.title("Capability prerequisites"))
             for check in report["checks"]:
-                print(f"{check['name']:<14} {check['status']:<18} {check['detail']}")
+                ui.emit(ui.theme.status(check["name"], check["status"], check["detail"]))
+                ui.emit("")
             if args.check_wifi:
                 wifi = report["wifi_readiness"]
-                print(f"Wi-Fi check | {wifi['status']} | {wifi['detail']}")
+                ui.emit(ui.theme.status("Wi-Fi check", wifi["status"], wifi["detail"]))
             if "companion" in report:
                 companion = report["companion"]
-                print("\nImported Android report (unverified local snapshot)")
-                print(f"API level: {companion['android_api']}")
+                ui.emit("\n" + ui.theme.section("Imported Android report"))
+                ui.say("Unverified local snapshot. " + f"API level: {companion['android_api']}")
                 for key, available in companion["features"].items():
-                    print(f"{key:<16} {'declared' if available else 'not declared'}")
+                    ui.say(f"{key}  {'declared' if available else 'not declared'}")
                 for key, state in companion["permissions"].items():
-                    print(f"{key:<16} {state}")
-            print("\n" + report["limitation"])
+                    ui.say(f"{key}  {state}")
+            ui.say("\n" + report["limitation"], "muted")
         if args.check_wifi and report["wifi_readiness"]["status"] != "ready":
             return 1
         return 0

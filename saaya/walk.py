@@ -5,11 +5,11 @@ import secrets
 import select
 import sys
 import sqlite3
-import textwrap
 import time
 
 from . import wifi
 from .companion import ReportError
+from .terminal import Console, Theme, result_role
 
 GAP = 90
 WINDOW = 20 * 60
@@ -37,16 +37,23 @@ def validate_summary(value):
     return value
 
 
-def render_summary(value):
-    lines = [f"Manual check-ins {value['check_ins']} | Concerns marked {value['concerns']}",
-             f"Accepted Wi-Fi samples {value['wifi_samples']}"]
+def render_summary(value, theme=None):
+    t = theme or Theme()
+    lines = [
+        t.section("Walk summary"),
+        t.wrap(f"Manual check-ins {value['check_ins']} | Concerns marked {value['concerns']}",
+               "warn" if value["concerns"] else None),
+        t.wrap(f"Accepted Wi-Fi samples {value['wifi_samples']}", "strong"),
+    ]
     if value["repeat_windows"]:
-        lines.append(f"Repeated Wi-Fi signal in {value['repeat_windows']} of {value['comparisons']} three-sample comparisons.")
+        lines.append(t.wrap(f"Repeated Wi-Fi signal in {value['repeat_windows']} of "
+                            f"{value['comparisons']} three-sample comparisons.", "warn"))
     elif value["comparisons"]:
-        lines.append(f"No common signal in {value['comparisons']} three-sample comparisons. Coverage is limited.")
+        lines.append(t.wrap(f"No common signal in {value['comparisons']} three-sample "
+                            "comparisons. Coverage is limited.", "warn"))
     else:
-        lines.append("Insufficient data for a three-sample comparison.")
-    return "\n".join(textwrap.fill(line, width=54) for line in lines + [LIMITATION])
+        lines.append(t.wrap("Insufficient data for a three-sample comparison.", "warn"))
+    return "\n".join(lines + [t.wrap(LIMITATION, "muted")])
 
 
 def has_common_signal(samples):
@@ -106,14 +113,16 @@ class Walk:
         self._key = b""
 
 
-def demo():
+def demo(theme=None):
+    t = theme or Theme()
     walk = Walk()
-    lines = ["SYNTHETIC WALK | No radio or storage access"]
+    lines = [t.title("SYNTHETIC WALK"), t.wrap("No radio or storage access", "muted")]
     for n in range(3):
         sample = frozenset((0, 2*n+1, 2*n+2))
-        lines.append(walk.compare(lambda _, i=n, s=sample: (i * GAP, s)))
+        msg = walk.compare(lambda _, i=n, s=sample: (i * GAP, s))
+        lines.append(t.wrap(msg, result_role(msg)))
     walk.clear()
-    return "\n".join(textwrap.fill(line, width=54) for line in lines)
+    return "\n".join(lines)
 
 
 def _clock():
@@ -134,7 +143,7 @@ def _stop_requested(seconds):
     return False
 
 
-def _automatic(walk, *, walk_end, read, write, reader, clock, wait):
+def _automatic(walk, *, walk_end, read, write, reader, clock, wait, ui):
     write("AUTO | Up to 10 Wi-Fi cache reads within 20 minutes. "
           "First read now, then about every 2 minutes. "
           "Addresses are compared temporarily in memory. No location check. "
@@ -154,6 +163,7 @@ def _automatic(walk, *, walk_end, read, write, reader, clock, wait):
                 write("Time limit reached or clock changed.")
                 break
             if now < due:
+                ui.progress(min(due - now, end - now))
                 if wait(min(5, due - now, end - now)):
                     break
                 continue
@@ -163,7 +173,8 @@ def _automatic(walk, *, walk_end, read, write, reader, clock, wait):
             if wait(0):
                 break
             attempts += 1
-            write(f"AUTO {attempts}/{AUTO_ATTEMPTS} | Reading cache")
+            ui.say(f"AUTO {attempts}/{AUTO_ATTEMPTS} | Reading cache", "heading")
+            ui.say(ui.theme.bar(attempts, AUTO_ATTEMPTS) + f" {attempts}/{AUTO_ATTEMPTS} attempts", "brand")
             write(walk.compare(reader, automatic=True))
             due = clock() + AUTO_INTERVAL
             if attempts == AUTO_ATTEMPTS or walk.full() or due >= end:
@@ -176,40 +187,52 @@ def _automatic(walk, *, walk_end, read, write, reader, clock, wait):
     except (OSError, ValueError, AttributeError):
         write("Automatic checks require an active terminal.")
     finally:
+        ui.finish_progress()
         count = walk.summary["wifi_samples"] - accepted
         write(f"Auto stopped. Accepted {count} of {attempts} attempts.")
 
 
-def run_walk(store, *, read=input, write=print, reader=None, clock=_clock,
-             auto=False, wait=_stop_requested):
+WALK_MENU = (
+    ("A", "Auto monitoring"), ("W", "Wi-Fi stop"),
+    ("C", "Check in"), ("!", "Mark concern"),
+    ("R", "Review"), ("T", "Tracker help"),
+    ("S", "Save and end"), ("Q", "Discard"),
+)
+
+
+def run_walk(store, *, read=None, write=None, reader=None, clock=_clock,
+             auto=False, wait=_stop_requested, console=None):
     walk = Walk()
     start = clock()
-    output = write
+    ui = console or Console(read=read, write=write)
+    read = ui.ask
 
     def write(message):
-        output("\n".join(textwrap.fill(line, width=54) for line in message.splitlines()))
+        ui.say(message, result_role(message))
 
-    write("SAAYA | Foreground walk | Nothing saved yet")
-    write(HELP)
+    ui.emit(ui.theme.title("Foreground walk"))
+    ui.say("Nothing saved yet", "muted")
+    ui.say(HELP, "warn")
     write("Use the controls only when stopped somewhere safe.")
     try:
         while True:
             if auto:
                 action, auto = "a", False
             else:
-                write("[C] Check in   [!] Concern   [T] Tracker help\n[W] Wi-Fi stop [A] Auto      [R] Review\n[S] Save and end             [Q] Discard")
+                ui.emit("\n" + ui.theme.section("Walk actions") + "\n" +
+                        ui.theme.menu(WALK_MENU))
                 action = read("Walk: ").strip().lower()
             if action == "q":
                 return None
             if action == "t":
                 write(TRACKERS)
             elif action == "r":
-                write(render_summary(walk.summary))
+                ui.emit(render_summary(walk.summary, theme=ui.theme))
             elif action == "s":
                 if not (walk.summary["check_ins"] or walk.summary["wifi_samples"]):
                     write("Nothing to save.")
                     continue
-                write(render_summary(walk.summary))
+                ui.emit(render_summary(walk.summary, theme=ui.theme))
                 if read("Save counts as a new closed local session? [y/N]: ").strip().lower() == "y":
                     try:
                         sid = store.start(walk=walk.summary)
@@ -227,8 +250,8 @@ def run_walk(store, *, read=input, write=print, reader=None, clock=_clock,
                     continue
                 if action == "a":
                     _automatic(walk, walk_end=start + MAX_SECONDS, read=read, write=write,
-                               reader=reader or wifi.sample, clock=clock, wait=wait)
-                    write(render_summary(walk.summary))
+                               reader=reader or wifi.sample, clock=clock, wait=wait, ui=ui)
+                    ui.emit(render_summary(walk.summary, theme=ui.theme))
                     continue
                 if action != "w":
                     write(walk.check_in(action == "!"))

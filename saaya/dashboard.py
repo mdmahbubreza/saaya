@@ -1,7 +1,6 @@
 """Dependency-free, narrow-screen terminal dashboard; no background monitoring."""
 
 import sqlite3
-import textwrap
 from pathlib import Path
 
 from . import __version__
@@ -13,13 +12,9 @@ from .notifications import notify_review
 from .sessions import SessionError
 from .simulation import simulate
 from .walk import run_walk, render_summary, TRACKERS
+from .terminal import Theme, Console, result_role
 
 LIMITATION = "No background scanning. Walk mode is user-led. No result establishes safety or following."
-
-
-def _wrapped(text, width=54):
-    return "\n".join(textwrap.wrap(str(text), width=width, break_long_words=False,
-                                    break_on_hyphens=False))
 
 
 def _status_line(name, sensor):
@@ -39,60 +34,76 @@ def _metric(label, values):
     return f"{label}: {values['min']} / {values['median']:g} / {values['max']}"
 
 
-def render_analysis(analysis):
+def render_analysis(analysis, theme=None):
+    t = theme or Theme()
     lines = [
-        f"Imported snapshots: {analysis['snapshot_count']}",
-        _status_line("Wi-Fi", analysis["wifi"]),
-        _metric("  Cached min/median/max", analysis["wifi"]["cached_counts"]),
-        _metric("  Fresh min/median/max", analysis["wifi"]["fresh_counts"]),
-        _status_line("BLE", analysis["ble"]),
-        _metric("  Events min/median/max", analysis["ble"]["event_counts"]),
+        t.section("Imported reports"),
+        t.wrap(f"Imported snapshots: {analysis['snapshot_count']}", "strong"),
+        t.wrap(_status_line("Wi-Fi", analysis["wifi"]), "strong"),
+        t.wrap(_metric("  Cached min/median/max", analysis["wifi"]["cached_counts"])),
+        t.wrap(_metric("  Fresh min/median/max", analysis["wifi"]["fresh_counts"])),
+        t.wrap(_status_line("BLE", analysis["ble"]), "strong"),
+        t.wrap(_metric("  Events min/median/max", analysis["ble"]["event_counts"])),
         "",
-        "DATA QUALITY",
+        t.section("Data quality"),
     ]
     if analysis["notices"]:
-        lines.extend(_wrapped("- " + note) for note in analysis["notices"])
+        lines.extend(t.wrap("- " + note, "warn") for note in analysis["notices"])
     else:
-        lines.append("No specific data-quality notices in this summary.")
-    lines.extend(["", _wrapped(analysis["limitation"])])
+        lines.append(t.wrap("No specific data-quality notices in this summary."))
+    lines.extend(["", t.wrap(analysis["limitation"], "muted")])
     return "\n".join(lines)
 
 
-def render_dashboard(history, report=None):
-    lines = [f"SAAYA {__version__} | Local session dashboard", "=" * 42,
-             _wrapped(LIMITATION), "", f"Saved sessions: {len(history)}"]
+def render_dashboard(history, report=None, theme=None):
+    t = theme or Theme()
+    lines = [t.title("Local session dashboard", logo=True),
+             t.wrap("Offline | Local storage | User-controlled", "muted"),
+             t.wrap(LIMITATION, "warn"), "",
+             t.section(f"Saved sessions: {len(history)}")]
     for index, row in enumerate(history, 1):
         state = "CLOSED" if row["closed_at"] is not None else "OPEN"
-        lines.append(f" {index:>3}. {row['id'][:8]}  {state}  {row['snapshot_count']} snapshots")
+        label = f" {index:>3}. {row['id'][:8]}  {state}  {row['snapshot_count']} snapshots"
+        lines.append(t.wrap(label, "muted" if state == "CLOSED" else "strong"))
     if report is None:
-        lines += ["", "No session selected. Select or start a session."]
+        lines += ["", t.wrap("No session selected. Select or start a session.", "muted")]
     else:
         session = report["session"]
         state = "CLOSED" if session["closed_at"] is not None else "OPEN"
-        lines += ["", f"SELECTED SESSION | {state}", session["id"]]
+        lines += ["", t.section(f"Selected session | {state}"), t.wrap(session["id"], "muted")]
         journey = report.get("journey")
         if journey:
-            lines.append("Self-reported journey: " + journey["mode"])
+            lines.append(t.wrap("Self-reported journey: " + journey["mode"], "strong"))
             if journey["duration_minutes"] is not None:
-                lines.append(f"Duration: {journey['duration_minutes']} min")
+                lines.append(t.wrap(f"Duration: {journey['duration_minutes']} min"))
             if journey["distance_m"] is not None:
-                lines.append(f"Distance: {journey['distance_m']} m")
+                lines.append(t.wrap(f"Distance: {journey['distance_m']} m"))
         if "walk" in report:
-            lines.append("WALK | Saved counts")
-            lines.append(render_summary(report["walk"]))
+            lines.extend([t.section("Walk | Saved counts"), render_summary(report["walk"], theme=t)])
         if report["analysis"]["snapshot_count"]:
-            lines.append(render_analysis(report["analysis"]))
+            lines.append(render_analysis(report["analysis"], theme=t))
         elif "walk" not in report:
-            lines.append("No reports imported. Use J for travel details.")
-
+            lines.append(t.wrap("No reports imported. Use J for travel details.", "muted"))
     return "\n".join(lines)
 
 
-def render_demo(scenario):
+def render_demo(scenario, theme=None):
+    t = theme or Theme()
     scenario_data = simulate(scenario)
-    return "\n".join([f"SAAYA {__version__} | SYNTHETIC DEMO", "=" * 42,
-                      f"Scenario: {scenario}", "No data saved; no sensors accessed.",
-                      render_analysis(scenario_data["analysis"])])
+    return "\n".join([t.title("SYNTHETIC DEMO", logo=True),
+                      t.wrap(f"Scenario: {scenario}", "strong"),
+                      t.wrap("No data saved; no sensors accessed.", "muted"), "",
+                      render_analysis(scenario_data["analysis"], theme=t)])
+
+
+DASHBOARD_MENU = (
+    ("W", "Walk"), ("T", "Tracker help"),
+    ("S", "Start session"), ("O", "Select session"),
+    ("J", "Journey"), ("E", "Export report"),
+    ("I", "Import report"), ("F", "Finish session"),
+    ("R", "Refresh"), ("N", "Local reminder"),
+    ("D", "Delete session"), ("Q", "Quit"),
+)
 
 
 def _optional_number(read, label, limit):
@@ -144,10 +155,13 @@ def _export_summary(report, read, write):
         write("Summary exported without session ID or timestamps.")
 
 
-def run_dashboard(store, *, selected=None, once=False, read=None, write=None, notify=None):
+def run_dashboard(store, *, selected=None, once=False, read=None, write=None, notify=None, console=None):
     """Menu driven by explicit user input. EOF/interrupt exits without changing session state."""
-    read = input if read is None else read
-    write = print if write is None else write
+    ui = console or Console(read=read, write=write)
+    read = ui.ask
+
+    def write(message):
+        ui.say(message, result_role(message))
     notify = notify_review if notify is None else notify
     while True:
         try:
@@ -158,19 +172,19 @@ def run_dashboard(store, *, selected=None, once=False, read=None, write=None, no
                     return 2
                 selected = None
             report = store.report(selected) if selected is not None else None
-            write(render_dashboard(history, report))
+            ui.emit(render_dashboard(history, report, theme=ui.theme))
             if once:
                 return 0
-            write("\n[W] Walk    [T] Tracker help\n[S] Start   [O] Select   [I] Import\n[F] Finish  [D] Delete   [R] Refresh\n[J] Journey [E] Export   [Q] Quit\n[N] Optional local reminder")
+            ui.emit("\n" + ui.theme.section("Actions") + "\n" + ui.theme.menu(DASHBOARD_MENU))
             action = read("Action: ").strip().lower()
             if action == "q":
                 return 0
             if action == "r":
                 continue
             if action == "w":
-                selected = run_walk(store, read=read, write=write) or selected
+                selected = run_walk(store, console=ui) or selected
             elif action == "t":
-                write(_wrapped(TRACKERS))
+                write(TRACKERS)
             elif action == "s":
                 selected = store.start()
                 write("Session started.")
@@ -222,7 +236,7 @@ def run_dashboard(store, *, selected=None, once=False, read=None, write=None, no
             write("\nDashboard closed. Saved sessions are unchanged by exit.")
             return 0
         except (SessionError, JourneyError, ReportError, OSError, sqlite3.Error) as exc:
-            write(_wrapped(f"Operation failed: {exc}"))
+            write(f"Operation failed: {exc}")
             if once:
                 return 2
             # A persistent DB error must not loop automatically.

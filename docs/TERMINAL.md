@@ -1,6 +1,12 @@
-# Saaya 0.10.0 terminal guide
+# Saaya 0.11.0 terminal guide
 
 Run `python -m saaya` from the checkout with Python 3.10 or newer. An interactive terminal opens the menu. Redirected input or output shows help when no arguments are supplied. Use `python -m saaya dashboard --once` for scripts.
+
+## Terminal appearance
+
+Compatible interactive terminals use ANSI colours and display a live countdown during timed Wi-Fi checks. Menus adapt to the terminal width. Green denotes successful technical operations only; amber denotes review or data limitations, and red denotes unavailable capabilities or errors. All important states are also labelled in text.
+
+Run `python -m saaya --plain` or set `NO_COLOR=1` to disable colours and in-place countdown updates. Place `--plain` before the subcommand, for example `python -m saaya --plain doctor`. Non-interactive output is automatically plain. JSON output remains machine-readable.
 
 ## Optional standalone command
 
@@ -14,11 +20,11 @@ To remove the managed command, use `saaya uninstall --yes`. This keeps the check
 
 ```sh
 python scripts/build-terminal.py
-python dist/saaya-0.10.0.pyz --version
-python dist/saaya-0.10.0.pyz dashboard --demo mixed
+python dist/saaya-0.11.0.pyz --version
+python dist/saaya-0.11.0.pyz dashboard --demo mixed
 ```
 
-The build writes a Python zip archive with a fixed list of runtime sources and prints its SHA-256 checksum. It refuses to overwrite an existing build. Supply a fresh output path if needed. The archive runs with Python 3.10+ and can also install itself with `python dist/saaya-0.10.0.pyz install`. No private data, Kotlin files, screenshots or development tests are bundled.
+The build writes a Python zip archive with a fixed list of runtime sources and prints its SHA-256 checksum. It refuses to overwrite an existing build. Supply a fresh output path if needed. The archive runs with Python 3.10+ and can also install itself with `python dist/saaya-0.11.0.pyz install`. No private data, Kotlin files, screenshots or development tests are bundled.
 
 ## Verification
 

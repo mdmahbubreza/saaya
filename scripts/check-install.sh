@@ -15,6 +15,7 @@ cli=env/bin/saaya
 "$cli" doctor --json > doctor.json
 "$cli" dashboard --demo mixed > preview.txt
 "$cli" walk --demo > walk.txt
+"$cli" --plain walk --demo > plain-walk.txt
 "$cli" walk --help > walk-help.txt
 "$cli" tracker-help > tracker.txt
 "$cli" session start > start.json
@@ -43,6 +44,9 @@ def read(name):
 assert "--auto" in Path("walk-help.txt").read_text()
 assert "SYNTHETIC WALK" in Path("walk.txt").read_text()
 assert "REVIEW" in Path("walk.txt").read_text()
+assert Path("walk.txt").read_bytes() == Path("plain-walk.txt").read_bytes()
+for name in ("preview.txt", "walk.txt", "doctor.json"):
+    assert b"\x1b" not in Path(name).read_bytes()
 assert "Unknown tracker alerts" in Path("tracker.txt").read_text()
 assert read("doctor")["sensor_data_collected"] is False
 assert read("assessment")["both_tests_completed"] == 0
