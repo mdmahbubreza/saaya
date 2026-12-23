@@ -6,6 +6,8 @@ Run `python -m saaya` from the cloned repository in Termux. The explicit `dashbo
 
 | Key | Action |
 |---|---|
+| W | Enter [walk mode](WALK.md) and optionally save a new closed session |
+| T | Show Android tracker guidance without accessing notifications |
 | S | Create a new local session and select it |
 | O | Select a saved session by displayed number |
 | J | Enter or replace self-reported journey details after confirmation |

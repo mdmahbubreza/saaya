@@ -14,6 +14,8 @@ cli=env/bin/saaya
 "$cli" --version
 "$cli" doctor --json > doctor.json
 "$cli" dashboard --demo mixed > preview.txt
+"$cli" walk --demo > walk.txt
+"$cli" tracker-help > tracker.txt
 "$cli" session start > start.json
 sid=$(env/bin/python -c 'import json; print(json.load(open("start.json"))["session_id"])')
 cat > trial.json <<'EOF'
@@ -37,6 +39,9 @@ from pathlib import Path
 def read(name):
     return json.loads(Path(name + ".json").read_text())
 
+assert "SYNTHETIC WALK" in Path("walk.txt").read_text()
+assert "REVIEW" in Path("walk.txt").read_text()
+assert "Unknown tracker alerts" in Path("tracker.txt").read_text()
 assert read("doctor")["sensor_data_collected"] is False
 assert read("assessment")["both_tests_completed"] == 0
 assert read("assessment")["ble_statuses"] == {"canceled": 1}

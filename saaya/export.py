@@ -5,11 +5,16 @@ import json
 import os
 from pathlib import Path
 
+from .walk import LIMITATION, validate_summary
+
 
 def export_document(report, include_bookkeeping=False):
     # Only summaries and optional self-reported context. No individual radio observations.
     result = {"schema_version": 1, "mode": "saaya_session_summary",
               "journey": report["journey"], "analysis": report["analysis"]}
+    if "walk" in report:
+        result["walk"] = validate_summary(report["walk"])
+        result["walk_limitation"] = LIMITATION
     if include_bookkeeping:
         result["session"] = report["session"]
     return result
@@ -24,6 +29,10 @@ def _csv_content(doc):
     journey = doc["journey"] or {}
     for key in ("source", "mode", "duration_minutes", "distance_m"):
         row["journey_" + key] = journey.get(key)
+    if "walk" in doc:
+        for key in sorted(doc["walk"]):
+            row["walk_" + key] = doc["walk"][key]
+        row["walk_limitation"] = doc["walk_limitation"]
     a = doc["analysis"]
     row["snapshot_count"] = a["snapshot_count"]
     for sensor, fields in (("wifi", ("cached_counts", "fresh_counts")), ("ble", ("event_counts",))):

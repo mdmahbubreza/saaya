@@ -16,7 +16,7 @@ class Check:
 
 
 COMMANDS = (
-    ("wifi", "termux-wifi-scaninfo", "Wi-Fi command (unused by Saaya)"),
+    ("wifi", "termux-wifi-scaninfo", "Wi-Fi cache for walk mode"),
     ("location", "termux-location", "Own-location interface"),
     ("notification", "termux-notification", "Notification interface"),
     ("vibration", "termux-vibrate", "Vibration command (unused by Saaya)"),

@@ -5,7 +5,7 @@
 <h1 align="center">Saaya</h1>
 
 <p align="center">
-  <strong>Private journey logs and report review in your terminal</strong><br/>
+  <strong>Private walk check-ins and Wi-Fi repeat checks in Termux</strong><br/>
   <em>Safar tumhara, saaya tumhara.</em>
 </p>
 
@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Python-3.10%2B-376C85?style=flat-square" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/Storage-SQLite-416963?style=flat-square" alt="Storage · SQLite" />
   <img src="https://img.shields.io/badge/Runtime-Offline-956537?style=flat-square" alt="Offline runtime" />
-  <img src="https://img.shields.io/badge/CLI-0.8.0-293B49?style=flat-square" alt="CLI 0.8.0" />
+  <img src="https://img.shields.io/badge/CLI-0.9.0-293B49?style=flat-square" alt="CLI 0.9.0" />
 </p>
 
 <p align="center">
@@ -24,11 +24,11 @@
   <a href="#privacy">Privacy</a>
 </p>
 
-**Saaya** lets you record a journey on your phone, review saved Wi-Fi and Bluetooth Low Energy (BLE) summaries, and export a private report. It runs in Termux with Python’s standard library. You can use the entire journey workflow without a sensor report, a separate Saaya APK, root access or external hardware.
+**Saaya** is a terminal tool for one Android phone. Check in on a walk, mark a concern, and decide whether to keep a local summary. With a compatible Termux:API service, you can also compare recent Wi-Fi access points at separate stops. No Saaya APK, root access or external hardware is required.
 
 > *रास्ते चाहे जो भी हों, अपने सफ़र का हिसाब अपने पास रहे।*
 
-**Can Saaya tell if someone is following you?** No. This version has no live scanner. A saved count cannot identify a person, establish that the same device appeared twice, or tell you whether you are safe.
+**Can Saaya tell if someone is following you?** No. A repeated access point can be a router or a shared hotspot. Ordinary phones may be invisible. Never wait for a result if you feel unsafe. Saaya does not contact anyone.
 
 ---
 
@@ -46,9 +46,10 @@ python -m saaya
 
 That opens the interactive dashboard directly. No `pip install`, build step or API key is required. On Linux or macOS with Git and Python 3.10+ installed, skip the `pkg` line and use `python3` if needed.
 
-**Try the demo first** to see a sample report without creating a session, accessing sensors or saving data.
+**Try the walk demo first** to see how the terminal handles a repeated signal. The second demo shows a stale report. Both use synthetic data and leave your history untouched.
 
 ```sh
+python -m saaya walk --demo
 python -m saaya dashboard --demo stale
 ```
 
@@ -58,6 +59,26 @@ To update an existing clone, run these commands inside the repository.
 git pull --ff-only
 python -m saaya
 ```
+
+## 🚶 Start a walk
+
+Run `python -m saaya walk` or press **W** on the dashboard. Only use the menu when stopped somewhere safe.
+
+| Walk key | What happens |
+|---|---|
+| **C** / **!** | Check in or mark a concern. Both work with plain Termux. |
+| **T** | Read how to find Android's unknown tracker alerts. |
+| **W** | Confirm one optional Wi-Fi cache read at a new stop. |
+| **R** | Review your counts. |
+| **S** / **Q** | Confirm a local save or discard the walk. |
+
+**Optional Wi-Fi mode** requires `termux-wifi-scaninfo`, a compatible Termux:API service and Android permissions. Run `python -m saaya doctor --check-wifi --yes` for one test read. This processes addresses temporarily in memory. Plain Termux users can skip it.
+
+Three accepted stops within 20 minutes can produce a **REVIEW** notice if a Wi-Fi access point appears at all three. Stops need fresh results, at least 90 seconds between reads and enough change in the surrounding networks. These thresholds are experimental. See [setup, limitations and phone checks](docs/WALK.md).
+
+<p align="center">
+  <a href="assets/terminal-walk.svg"><img src="assets/terminal-walk.svg" alt="Synthetic three-stop walk with a repeat notice and Android tracker help" width="540" /></a>
+</p>
 
 <a id="screens"></a>
 ## 🖥️ Inside the terminal
@@ -80,12 +101,13 @@ python -m saaya
 These SVG captures show the running CLI in a host terminal emulator using sample data. Select either image for a larger view.
 
 <a id="controls"></a>
-## ⌨️ Your first journey
+## ⌨️ Dashboard controls
 
 Press **Enter** after each selection. Try **S → J → F → E → Q**.
 
 | Key | Action |
 |---|---|
+| **W** / **T** | Start a separate walk or view Android tracker help. |
 | **S** | Start a session and select it. |
 | **J** | Choose a travel mode. Enter estimated minutes and metres or leave either blank. Confirm with **Y**. |
 | **F** | Finish the session. You can still edit journey details later. |
@@ -107,6 +129,8 @@ Press **Enter** after each selection. Try **S → J → F → E → Q**.
 
 ```mermaid
 flowchart LR
+    W[Foreground check-ins and optional Wi-Fi stops] --> M[In-memory review]
+    M -->|Save counts on request| C
     A[Journey entered in Termux] --> C[(Local SQLite)]
     B[Optional saved report] --> V[Validate fields and counts]
     V --> C
@@ -134,7 +158,7 @@ Missing optional helpers in `doctor` do not block the dashboard. The optional GP
 <a id="privacy"></a>
 ## 🔐 Privacy and storage
 
-Sessions stay in `~/.local/share/saaya/sessions.sqlite3` by default, or under `XDG_DATA_HOME` when set. Use private storage. SQLite data is not separately encrypted. Saaya does not store routes, device addresses, phone numbers or owner identities.
+Sessions stay in `~/.local/share/saaya/sessions.sqlite3` by default, or under `XDG_DATA_HOME` when set. Use private storage. SQLite data is not separately encrypted. A walk uses a fresh random key to compare access points in memory. Only counts and session bookkeeping are saved on confirmation. Saaya does not write routes, network names, device addresses, comparison keys or personal identities to the database.
 
 You can remove a session with **D**. To remove all sessions closed at least 30 days ago, run `python -m saaya session purge-expired --yes`. Exports are independent files and remain until you delete them.
 
@@ -143,6 +167,7 @@ You can remove a session with **D**. To remove all sessions closed at least 30 d
 | Component | Location |
 |---|---|
 | Terminal commands and dashboard | [saaya/cli.py](saaya/cli.py) · [saaya/dashboard.py](saaya/dashboard.py) |
+| Walk and optional cache reader | [saaya/walk.py](saaya/walk.py) · [saaya/wifi.py](saaya/wifi.py) |
 | Validation and summaries | [saaya/feasibility.py](saaya/feasibility.py) · [saaya/analysis.py](saaya/analysis.py) |
 | Storage, journeys and exports | [saaya/sessions.py](saaya/sessions.py) · [saaya/journey.py](saaya/journey.py) · [saaya/export.py](saaya/export.py) |
 | Tests and optional packaging | [tests](tests/) · [Terminal guide](docs/TERMINAL.md) |
@@ -150,6 +175,8 @@ You can remove a session with **D**. To remove all sessions closed at least 30 d
 ```sh
 python -m unittest discover -s tests -q
 ```
+
+**Validation** covers host tests and synthetic helper responses. Physical Termux trials and real-world accuracy measurements are pending.
 
 See the [dashboard guide](docs/DASHBOARD.md), [session design](docs/SESSIONS.md), [journey and exports guide](docs/JOURNEY.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
 

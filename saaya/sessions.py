@@ -12,6 +12,7 @@ from .analysis import summarize
 from .companion import MAX_REPORT_BYTES, parse_document
 from .feasibility import validate_feasibility
 from .journey import context
+from .walk import LIMITATION, validate_summary
 
 MAX_SESSIONS = 100
 MAX_SNAPSHOTS = 50
@@ -72,6 +73,9 @@ class SessionStore:
                 con.execute("""CREATE TABLE IF NOT EXISTS journey_context (
                     session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
                     mode TEXT NOT NULL, duration_minutes INTEGER, distance_m INTEGER)""")
+                con.execute("""CREATE TABLE IF NOT EXISTS walk_summaries (
+                    session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+                    payload TEXT NOT NULL)""")
                 yield con
                 con.commit()
             except BaseException:
@@ -85,12 +89,16 @@ class SessionStore:
             raise SessionError("Session not found")
         return dict(row)
 
-    def start(self):
+    def start(self, *, walk=None):
+        payload = json.dumps(validate_summary(walk)) if walk is not None else None
         with self._connect() as con:
             if con.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] >= MAX_SESSIONS:
                 raise SessionError("Session limit reached; delete unneeded sessions first")
             session_id = uuid.uuid4().hex
-            con.execute("INSERT INTO sessions VALUES (?, ?, NULL)", (session_id, _now()))
+            now = _now()
+            con.execute("INSERT INTO sessions VALUES (?, ?, ?)", (session_id, now, now if payload else None))
+            if payload:
+                con.execute("INSERT INTO walk_summaries VALUES (?, ?)", (session_id, payload))
         return session_id
 
     def add(self, session_id, report):
@@ -143,7 +151,15 @@ class SessionStore:
                 raise SessionError("Invalid snapshot count")
             reports = [parse_document(row["payload"]) for row in rows]
             journey = self._journey(con, session_id)
-            return {"session": session, "analysis": summarize(reports), "journey": journey}
+            result = {"session": session, "analysis": summarize(reports), "journey": journey}
+            if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='walk_summaries'").fetchone():
+                row = con.execute("SELECT substr(CAST(payload AS BLOB), 1, ?) FROM walk_summaries "
+                                  "WHERE session_id = ?", (MAX_REPORT_BYTES + 1, session_id)).fetchone()
+                if row:
+                    result["walk"] = validate_summary(parse_document(row[0]))
+                    result["walk_limitation"] = LIMITATION
+                    result["analysis"]["notices"] = []
+            return result
 
     @staticmethod
     def _journey(con, session_id):

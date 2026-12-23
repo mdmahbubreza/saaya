@@ -38,10 +38,10 @@ def evaluate(paths, capabilities=None, battery=None):
     for name in ("wifi", "ble"):
         statuses = summary[name]["statuses"]
         for state, hint in (
-            ("permission_denied", "Check the companion's Android permissions."),
+            ("permission_denied", "Check Android permissions on the source phone."),
             ("unavailable", "Check radio availability and settings."),
-            ("error", "Retry once with the companion visible."),
-            ("not_run", "Select the test in the companion."),
+            ("error", "Review the original test before retrying."),
+            ("not_run", "The report has no result for this test."),
             ("canceled", "Keep the test in the foreground until completion."),
         ):
             if statuses.get(state):

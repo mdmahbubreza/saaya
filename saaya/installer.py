@@ -14,7 +14,7 @@ from . import __version__
 MODULES = (
     "__init__", "__main__", "analysis", "cli", "companion", "dashboard",
     "doctor", "export", "feasibility", "field", "installer", "journey",
-    "notifications", "sessions", "simulation",
+    "notifications", "sessions", "simulation", "walk", "wifi",
 )
 MARKER = b"# Saaya managed terminal package v1\n"
 ENTRY = b"from saaya.cli import main\nraise SystemExit(main())\n"

@@ -12,8 +12,9 @@ from .feasibility import load_feasibility
 from .notifications import notify_review
 from .sessions import SessionError
 from .simulation import simulate
+from .walk import run_walk, render_summary, TRACKERS
 
-LIMITATION = "No live scanning. Counts cannot establish personal safety or following."
+LIMITATION = "No background scanning. Walk mode is user-led. No result establishes safety or following."
 
 
 def _wrapped(text, width=54):
@@ -76,9 +77,12 @@ def render_dashboard(history, report=None):
                 lines.append(f"Duration: {journey['duration_minutes']} min")
             if journey["distance_m"] is not None:
                 lines.append(f"Distance: {journey['distance_m']} m")
+        if "walk" in report:
+            lines.append("WALK | Saved counts")
+            lines.append(render_summary(report["walk"]))
         if report["analysis"]["snapshot_count"]:
             lines.append(render_analysis(report["analysis"]))
-        else:
+        elif "walk" not in report:
             lines.append("No reports imported. Use J for travel details.")
 
     return "\n".join(lines)
@@ -157,13 +161,17 @@ def run_dashboard(store, *, selected=None, once=False, read=None, write=None, no
             write(render_dashboard(history, report))
             if once:
                 return 0
-            write("\n[S] Start   [O] Select   [I] Import\n[F] Finish  [D] Delete   [R] Refresh\n[J] Journey [E] Export   [Q] Quit\n[N] Optional local reminder")
+            write("\n[W] Walk    [T] Tracker help\n[S] Start   [O] Select   [I] Import\n[F] Finish  [D] Delete   [R] Refresh\n[J] Journey [E] Export   [Q] Quit\n[N] Optional local reminder")
             action = read("Action: ").strip().lower()
             if action == "q":
                 return 0
             if action == "r":
                 continue
-            if action == "s":
+            if action == "w":
+                selected = run_walk(store, read=read, write=write) or selected
+            elif action == "t":
+                write(_wrapped(TRACKERS))
+            elif action == "s":
                 selected = store.start()
                 write("Session started.")
             elif action == "o":

@@ -1,0 +1,67 @@
+# Foreground walks in Termux
+
+Start with `python -m saaya walk` in a terminal, or select **W** on the dashboard. You can also use `python -m saaya walk --demo` to run three synthetic stops without Android access or saved data.
+
+**Saaya cannot determine whether someone is following you.** If you feel unsafe, move to a safe public place and contact someone you trust or local emergency services. Do not wait for more samples. Saaya sends no messages and does not call anyone.
+
+## Plain Termux
+
+Use the menu only while stopped somewhere safe. Choose a letter and press Enter.
+
+| Key | Effect |
+|---|---|
+| C | Record one manual check-in. |
+| ! | Mark a concern, counted as one manual check-in, and show immediate guidance. |
+| T | Show instructions for Android's built-in unknown tracker alerts. |
+| W | Ask before reading the Android Wi-Fi cache once. This is optional. |
+| R | Review this walk's counts. |
+| S | Review and confirm saving a new closed session. |
+| Q | Discard this unsaved walk. Ctrl+C or EOF also leave it unsaved. |
+
+The dashboard selects a saved walk automatically. Use **J** to add travel details or **E** to export a summary. From the command line use `python -m saaya history`, followed by `python -m saaya report SESSION_ID`. Starting a walk leaves other sessions alone.
+
+Only the optional **W** action needs a Wi-Fi helper. A concern is your own observation. Saaya never converts check-ins into a risk score. It does not poll in the background, count missed check-ins, send alerts to contacts or monitor your route.
+
+## Optional Wi-Fi cache comparison
+
+For the standard Termux setup this requires the compatible [Termux:API add-on](https://github.com/termux/termux-api) signed for your Termux distribution, plus the terminal client. If you want to use only Termux without another add-on, skip this section. Saaya needs no custom APK.
+
+```sh
+pkg install termux-api
+python -m saaya doctor
+python -m saaya doctor --check-wifi --yes
+```
+
+The first diagnostic checks commands and environment markers. The second asks the helper for one cache read. It briefly processes Wi-Fi addresses in memory and prints no addresses. Add `--json` for structured output. An exit status of 0 means one usable sample. Status 1 means unavailable or sparse data. Status 2 indicates invalid command arguments. A readiness check never becomes a saved stop.
+
+If the read fails, check the matching add-on and client, Wi-Fi and Android location settings, and the permissions you choose to grant to Termux:API. A successful command can still return an empty or stale cache. Saaya does not change permissions or force a scan. If the feature is unavailable you can continue manual check-ins.
+
+### Interpreting a walk
+
+At an ordinary stop, choose **W** and confirm. Repeat only when already stopped somewhere else during the same walk. Do not make a detour to test a result. No location data is needed or used to verify movement.
+
+- The helper provides the most recent Android scan cache. Saaya accepts entries at most 60 seconds old using Android's boot-relative timestamp. It rejects future timestamps, invalid or placeholder addresses and duplicates. Unsupported clocks produce an unavailable result.
+- Each stop needs at least three distinct usable access points. Two accepted reads must be at least 90 seconds apart. For each of the previous two eligible stops, the number of shared entries divided by the number in their union must be at most one third. This filters similar caches but cannot prove a change of place.
+- With three accepted stops within 20 minutes, Saaya checks for an exact access-point address present in all three. **REVIEW** indicates at least one such repeat. Windows can overlap. Two matching windows could involve different signals.
+- The result is experimental. A stationary router, a bus hotspot or your own equipment can repeat. Ordinary phones may not advertise a Wi-Fi access point. Changing addresses, weak reception, sparse coverage and OS restrictions can hide repeats. No match cannot rule out a risk. The thresholds are engineering choices without measured detection accuracy.
+
+### Separate Android tracker protection
+
+For supported Bluetooth trackers, search Android Settings for **Unknown tracker alerts**. Review any existing notification, or use **Scan now** for a manual check. A manual result may be a nearby misplaced item. Saaya does not access Android notifications or perform this scan. See [Android's unknown tracker guide](https://support.google.com/android/answer/13658562).
+
+## Data lifetime
+
+The optional helper can return network names and addresses. Saaya reads its output through a bounded pipe, discards unused fields and replaces addresses with keyed values for the current walk. A new random key is used for each walk. No linking across walks or address rotation is attempted. The last three accepted sets stay in process memory. Old entries are dropped during comparisons. Ending a walk drops these references. Python cannot promise immediate memory erasure. The helper and Android manage their own data independently.
+
+Saaya accepts up to 50 manual check-ins and Wi-Fi stops combined. It checks a two-hour limit when recording an entry. There is no background timer. Leaving the terminal open does not end the walk automatically. Use **Q** or save before leaving. Until saved, a terminated process loses the walk.
+
+A confirmed save writes only five counters and normal session bookkeeping. Creation and closure timestamps both describe when you saved. Optional travel details are separate. Exports include the counters and their limitations. The original report analysis section covers imported files only. Walk counters are separate from imported snapshot counts. Session deletion and expiry remove the associated counters. Exported files remain independent.
+
+## Verification on a phone
+
+1. Try the demo with Wi-Fi off. Expect a clearly marked synthetic repeat. No session is created.
+2. Start a walk, press **C**, **!**, **R** and **Q**. Expect two check-ins with one concern and no saved record.
+3. Start another walk and save a single check-in. Reopen it, export JSON, and confirm your chosen file contains only summary information. Delete the sample record and export separately.
+4. If using the optional helper, run the readiness check. Test an unavailable or empty cache and confirm no stop is added. During normal travel only, check naturally separated stops if convenient. Record whether readings were usable. A successful demo is not handset validation.
+
+[Android Wi-Fi scan behavior](https://developer.android.com/develop/connectivity/wifi/wifi-scan) · [ScanResult timestamp](https://developer.android.com/reference/android/net/wifi/ScanResult#timestamp) · [Termux Wi-Fi helper](https://github.com/termux/termux-api/blob/master/app/src/main/java/com/termux/api/apis/WifiAPI.java)

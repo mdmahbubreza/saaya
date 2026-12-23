@@ -2,23 +2,23 @@
 <rect width="870" height="788" fill="#101a22" rx="22"/><path fill="#192831" d="M22 0H848Q870 0 870 22V72H0V22Q0 0 22 0"/>
 <circle cx="35" cy="36" r="8" fill="#e7b774"/><circle cx="63" cy="36" r="8" fill="#91bab7"/><circle cx="91" cy="36" r="8" fill="#52767b"/>
 <g font-family="DejaVu Sans Mono, monospace" font-size="24" fill="#e3ebe6" xml:space="preserve"><text x="435" y="44" text-anchor="middle" fill="#bbcfce">saaya  /  report review</text>
-<text y="116" x="30"><tspan fill="#8fd6c2">saaya </tspan><tspan fill="#f3c984">❯ </tspan><tspan fill="#e3ebe6">python -m saaya dashboard --demo stale</tspan></text>
-<text y="148" x="30"><tspan fill="#e3ebe6">SAAYA 0.8.0 | SYNTHETIC DEMO</tspan></text>
-<text y="180" x="30"><tspan fill="#e3ebe6">==========================================</tspan></text>
-<text y="212" x="30"><tspan fill="#e3ebe6">Scenario: stale</tspan></text>
-<text y="244" x="30"><tspan fill="#e3ebe6">No data saved; no sensors accessed.</tspan></text>
-<text y="276" x="30"><tspan fill="#e3ebe6">Imported snapshots: 2</tspan></text>
-<text y="308" x="30"><tspan fill="#e3ebe6">Wi-Fi: 2/2 completed</tspan></text>
-<text y="340" x="30"><tspan fill="#e3ebe6">  Cached min/median/max: 9 / 10.5 / 12</tspan></text>
-<text y="372" x="30"><tspan fill="#e3ebe6">  Fresh min/median/max: 0 / 0 / 0</tspan></text>
-<text y="404" x="30"><tspan fill="#e3ebe6">BLE: 2/2 completed</tspan></text>
-<text y="436" x="30"><tspan fill="#e3ebe6">  Events min/median/max: 10 / 15 / 20</tspan></text>
-<text y="500" x="30"><tspan fill="#e3ebe6">DATA QUALITY</tspan></text>
-<text y="532" x="30"><tspan fill="#e3ebe6">- At least one nonempty Wi-Fi cache contains no</tspan></text>
-<text y="564" x="30"><tspan fill="#e3ebe6">results within the 60-second freshness window.</tspan></text>
-<text y="628" x="30"><tspan fill="#e3ebe6">Aggregate context only. Imported snapshots are</tspan></text>
-<text y="660" x="30"><tspan fill="#e3ebe6">unverified and may overlap. Events are not distinct</tspan></text>
-<text y="692" x="30"><tspan fill="#e3ebe6">devices. No safety or following conclusion can be</tspan></text>
-<text y="724" x="30"><tspan fill="#e3ebe6">drawn.</tspan></text>
+<text y="116" x="30"><tspan fill="#8fd6c2">saaya </tspan><tspan fill="#f3c984">❯ </tspan>python -m saaya dashboard --demo stale</text>
+<text y="148" x="30">SAAYA 0.9.0 | SYNTHETIC DEMO</text>
+<text y="180" x="30">==========================================</text>
+<text y="212" x="30">Scenario: stale</text>
+<text y="244" x="30">No data saved; no sensors accessed.</text>
+<text y="276" x="30">Imported snapshots: 2</text>
+<text y="308" x="30">Wi-Fi: 2/2 completed</text>
+<text y="340" x="30">  Cached min/median/max: 9 / 10.5 / 12</text>
+<text y="372" x="30">  Fresh min/median/max: 0 / 0 / 0</text>
+<text y="404" x="30">BLE: 2/2 completed</text>
+<text y="436" x="30">  Events min/median/max: 10 / 15 / 20</text>
+<text y="500" x="30">DATA QUALITY</text>
+<text y="532" x="30">- At least one nonempty Wi-Fi cache contains no</text>
+<text y="564" x="30">results within the 60-second freshness window.</text>
+<text y="628" x="30">Aggregate context only. Imported snapshots are</text>
+<text y="660" x="30">unverified and may overlap. Events are not distinct</text>
+<text y="692" x="30">devices. No safety or following conclusion can be</text>
+<text y="724" x="30">drawn.</text>
 <text y="756" x="30"><tspan fill="#8fd6c2">saaya </tspan><tspan fill="#f3c984">❯ </tspan></text>
 <rect x="145.6" y="734" width="13" height="26" fill="#efc181"/></g></svg>

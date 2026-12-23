@@ -21,3 +21,5 @@ Host tests cover create, add, close/reopen, summary math, missing status, reject
 Phase 5 adds optional self-reported mode, duration and distance in a separate session-linked table; no coordinates or routes are stored. Context is deleted with its session. Export files are separate and must be managed by the user.
 
 Phase 6 uses read-only SQLite connections for history, reports and journey lookups. Write operations initialize schema changes. Use a regular file for the database. Symlink database paths are rejected.
+
+[Walk mode](WALK.md) stores five validated counts only after confirmation in a new closed session. The optional walk_summaries table cascades on deletion and expiry. Read-only access to earlier databases needs no migration.

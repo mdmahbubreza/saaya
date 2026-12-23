@@ -8,12 +8,13 @@ Single stock Android phone; Termux CLI; no root, external radios, cloud or accou
 
 - Python CLI: command parsing, prerequisites and user-visible limitations.
 - Terminal entry point and optional standalone installer. The Python standard library provides the runtime. See [terminal guide](TERMINAL.md).
+- [Walk mode](WALK.md) handles explicit manual check-ins and optional Termux:API Wi-Fi cache reads. Session-local keyed values exist only in memory. Saving writes five aggregate counters.
 - Strict import of existing aggregate JSON files on request. Importing a document does not verify its origin.
 - Local session storage: explicitly imported aggregate snapshots, bounded SQLite storage, manual expiry/deletion, no third-party device dossiers. See SESSIONS.md.
 - User-owned optional journey context: self-reported mode/duration/distance, one-shot own-device GPS quality diagnostic with no persisted coordinates, and explicit summary export. See JOURNEY.md.
 - Terminal UI: interactive local summary dashboard, data freshness, sensor limitations, explicit generic review reminders rather than unsupported person-location or danger claims. See DASHBOARD.md.
 
-The earlier Kotlin prototype is retained as historical source. The terminal build excludes it. No Android build, app launch or IPC is part of the workflow.
+The earlier Kotlin prototype is retained as historical source. The terminal build excludes it. No Saaya Android build is involved. Optional Termux:API commands communicate with their own Android service.
 
 ## Integration boundaries
 

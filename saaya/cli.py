@@ -11,6 +11,7 @@ from typing import Optional, Sequence
 
 from . import __version__
 from .doctor import diagnose
+from .wifi import readiness
 from .installer import destination, package_program, uninstall
 from .companion import load_report, ReportError
 from .feasibility import load_feasibility
@@ -20,6 +21,7 @@ from .dashboard import render_demo, run_dashboard
 from .journey import MODES, JourneyError, gps_quality
 from .export import write_export
 from .field import evaluate
+from .walk import run_walk, demo, TRACKERS, HELP
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -27,11 +29,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--db", metavar="FILE", help="Session database override (default: private local data directory)")
     commands = parser.add_subparsers(dest="command", required=True)
+    walk = commands.add_parser("walk", help="Start a foreground walk with manual check-ins and optional Wi-Fi stops")
+    walk.add_argument("--demo", action="store_true", help="Preview a synthetic repeat without sensor access")
+    commands.add_parser("tracker-help", help="Explain Android unknown tracker alerts")
     commands.add_parser("install", help="Install or update the standalone terminal command")
     remove = commands.add_parser("uninstall", help="Remove the managed command and keep local data")
     remove.add_argument("--yes", action="store_true", help="Confirm command removal")
-    doctor = commands.add_parser("doctor", help="Check local prerequisites without collecting sensor data")
+    doctor = commands.add_parser("doctor", help="Check prerequisites. No sensor access by default")
     doctor.add_argument("--json", action="store_true", help="Print machine-readable diagnostics")
+    doctor.add_argument("--check-wifi", action="store_true", help="Try one Termux:API cache read with --yes")
+    doctor.add_argument("--yes", action="store_true", help="Consent to briefly process Wi-Fi addresses in memory")
     doctor.add_argument("--companion-report", metavar="FILE", help="Read a user-exported capability report")
     test = commands.add_parser("feasibility", help="Read an aggregate-only sensor test report")
     test.add_argument("file", help="Saved aggregate JSON file")
@@ -91,6 +98,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return 0
         argv = ["dashboard"]
     args = parser.parse_args(argv)
+    if args.command == "tracker-help":
+        print(HELP)
+        print(TRACKERS)
+        return 0
+    if args.command == "walk":
+        if args.demo:
+            print(demo())
+            return 0
+        if not sys.stdin.isatty() or not sys.stdout.isatty():
+            parser.error("Walk mode needs an interactive terminal. Try walk --demo.")
+        try:
+            run_walk(SessionStore(args.db or default_db()))
+        except (SessionError, ReportError, OSError, sqlite3.Error) as exc:
+            parser.error(str(exc))
+        return 0
     if args.command in {"install", "uninstall"}:
         try:
             if args.command == "install":
@@ -200,12 +222,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print("Events are not distinct devices; no count establishes safety or following.")
         return 0
     if args.command == "doctor":
+        if args.check_wifi != args.yes:
+            parser.error("One cache read processes Wi-Fi addresses in memory. Use --check-wifi --yes together.")
         report = diagnose()
         if args.companion_report:
             try:
                 report["companion"] = load_report(args.companion_report)
             except ReportError as exc:
                 parser.error(str(exc))
+        if args.check_wifi:
+            report["mode"] = "wifi_readiness"
+            report["sensor_data_collected"] = None
+            report["identifiers_retained"] = False
+            report["wifi_readiness"] = readiness()
+            if report["wifi_readiness"]["status"] != "unavailable":
+                report["sensor_data_collected"] = True
         if args.json:
             print(json.dumps(report, indent=2))
         else:
@@ -213,6 +244,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print("-" * 54)
             for check in report["checks"]:
                 print(f"{check['name']:<14} {check['status']:<18} {check['detail']}")
+            if args.check_wifi:
+                wifi = report["wifi_readiness"]
+                print(f"Wi-Fi check | {wifi['status']} | {wifi['detail']}")
             if "companion" in report:
                 companion = report["companion"]
                 print("\nImported Android report (unverified local snapshot)")
@@ -222,5 +256,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 for key, state in companion["permissions"].items():
                     print(f"{key:<16} {state}")
             print("\n" + report["limitation"])
+        if args.check_wifi and report["wifi_readiness"]["status"] != "ready":
+            return 1
         return 0
     return 2
