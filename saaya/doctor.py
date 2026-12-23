@@ -59,8 +59,8 @@ def diagnose(
         present = bool(which(command))
         checks.append(Check(name, "command_present" if present else "command_missing",
                             f"{label}; permission and sensor status unverified."))
-    checks.append(Check("ble_bridge", "not_implemented",
-                        "Native Kotlin capability bridge is planned; BLE not verified."))
+    checks.append(Check("ble_bridge", "report_import_only",
+                        "Native report export/import is supported; live BLE access is not verified."))
     return {
         "schema_version": 1,
         "mode": "prerequisite_check",

@@ -8,3 +8,7 @@
 6. Share only the resulting prerequisite report if you want help troubleshooting. It does not read GPS, scan nearby devices or include the device's identifiers.
 
 Record pass/fail and any setup error. The host-side tests use mocks and do not validate physical Android hardware, permissions or battery behavior.
+
+## Phase 1b
+
+Follow the [Android build and handset checklist](../android/README.md). Verify that the companion requests no dangerous permissions, reports declared features, exports only the allowed JSON fields and imports successfully. Test canceled export and malformed files.

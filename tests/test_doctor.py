@@ -23,7 +23,7 @@ class DoctorTests(unittest.TestCase):
         checks = {c["name"]: c["status"] for c in result["checks"]}
         self.assertEqual(checks["termux"], "detected")
         self.assertEqual(checks["wifi"], "command_present")
-        self.assertEqual(checks["ble_bridge"], "not_implemented")
+        self.assertEqual(checks["ble_bridge"], "report_import_only")
         self.assertFalse(result["sensor_data_collected"])
 
     @patch("saaya.doctor.subprocess.run")

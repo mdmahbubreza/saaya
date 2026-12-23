@@ -7,12 +7,12 @@ Single stock Android phone; Termux CLI; no root, external radios, cloud or accou
 ## Layers
 
 - Python CLI: command parsing, prerequisites and user-visible limitations.
-- Planned Kotlin companion: Android permission/capability checks and explicitly initiated, bounded safety operations; no graphical dashboard. Initial setup may require Android permission screens.
+- Kotlin companion: minimal Android setup screen for declared feature and permission checks. Exports a capability-only JSON report with an explicit document picker. No collection or live scanning.
 - Planned local IPC: versioned, minimal messages; caller authentication and explicit authorization required before any data exchange. No public network endpoint.
 - Future local session storage: user-owned session summaries, short retention, deletion, no third-party device dossiers.
 - Future terminal UI: data freshness, sensor limitations and explanations rather than unsupported person-location or danger claims.
 
-A Kotlin APK is not implemented or built in this milestone. Direct use of Kismet raw capture is not assumed on a stock Android phone.
+Kotlin source is implemented; APK build and handset verification are pending. Termux imports a manually exported, untrusted capability snapshot using a strict schema; it does not establish a live or authenticated IPC connection. Direct use of Kismet raw capture is not assumed on a stock Android phone.
 
 ## Integration boundaries
 

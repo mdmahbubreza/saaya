@@ -46,3 +46,14 @@ See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), and [Andro
 No network access, account, root, external sensors, location collection, wireless observation collection or background scanning is required by this milestone. Future work must use bounded, user-initiated operations, communicate limitations and avoid persistent identifiers or identifying individuals. Android's built-in unwanted-tracker protections should remain enabled.
 
 References: [Kismet](https://github.com/kismetwireless/kismet), [Chasing Your Tail NG](https://github.com/ArgeliusLabs/Chasing-Your-Tail-NG), [Termux:API](https://github.com/termux/termux-api). No upstream code is incorporated at this stage.
+
+## Phase 1b: Android companion (source implemented; APK build pending)
+
+The companion has only a small Android setup screen. It reports declared hardware features and current permission states; it intentionally requests no dangerous permissions, performs no scans, and collects no locations or device identifiers. Export its JSON using the Android file picker and choose an on-device folder (e.g. Downloads). Termux reads the exported file only when you supply it explicitly:
+
+```sh
+termux-setup-storage
+python -m saaya doctor --companion-report ~/storage/downloads/saaya-capabilities.json
+```
+
+Grant shared-storage access to Termux only if you choose this file-transfer method. The report is a manually imported, unverified snapshot, not a live bridge. See [Android build guide](android/README.md).
