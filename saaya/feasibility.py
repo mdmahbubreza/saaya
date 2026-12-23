@@ -1,9 +1,6 @@
 """Strict import of aggregate-only, user-exported sensor feasibility results."""
 
-import json
-from pathlib import Path
-
-from .companion import MAX_REPORT_BYTES, ReportError, _unique_fields
+from .companion import ReportError, read_document
 
 STATUSES = {"not_run", "completed", "unavailable", "permission_denied", "error", "canceled"}
 MAX_COUNT = 100_000
@@ -14,16 +11,7 @@ def _count(value):
 
 
 def load_feasibility(path: str) -> dict:
-    try:
-        with Path(path).open("rb") as source:
-            raw = source.read(MAX_REPORT_BYTES + 1)
-        if len(raw) > MAX_REPORT_BYTES:
-            raise ReportError("Report exceeds size limit")
-        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_fields)
-    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as exc:
-        raise ReportError("Cannot read valid feasibility JSON") from exc
-
-    return validate_feasibility(data)
+    return validate_feasibility(read_document(path))
 
 
 def validate_feasibility(data) -> dict:

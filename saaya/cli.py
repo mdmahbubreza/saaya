@@ -1,4 +1,4 @@
-"""Minimal dependency-free CLI for the first feasibility milestone."""
+"""Saaya offline command line interface."""
 
 import argparse
 import json
@@ -15,6 +15,7 @@ from .simulation import SCENARIOS, simulate
 from .dashboard import render_demo, run_dashboard
 from .journey import MODES, JourneyError, gps_quality
 from .export import write_export
+from .field import evaluate
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -70,7 +71,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     export.add_argument("file")
     export.add_argument("--format", choices=("json", "csv"), required=True)
     export.add_argument("--include-bookkeeping", action="store_true", help="Include session ID and local management timestamps")
+    field = commands.add_parser("field-test", help="Review aggregate handset trials without saving them")
+    field.add_argument("reports", nargs="+", metavar="FILE")
+    field.add_argument("--capabilities", metavar="FILE", help="Optional Android capability report")
+    field.add_argument("--battery", nargs=5, type=int,
+                       metavar=("MIN", "BASE_START", "BASE_END", "TEST_START", "TEST_END"),
+                       help="Equal-length unplugged trials, whole percentages")
     args = parser.parse_args(argv)
+    if args.command == "field-test":
+        try:
+            result = evaluate(args.reports, args.capabilities, args.battery)
+        except ReportError as exc:
+            parser.error(str(exc))
+        print(json.dumps(result, indent=2))
+        return 0
     if args.command == "journey" and args.journey_action == "gps-check":
         if not args.yes:
             parser.error("Own-device GPS query requires --yes; no coordinates are retained.")
@@ -132,7 +146,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 if not args.yes:
                     parser.error("Purging requires --yes")
                 result = {"deleted_sessions": store.purge_expired()}
-        except (SessionError, ReportError, OSError, sqlite3.Error) as exc:
+        except (SessionError, JourneyError, ReportError, OSError, sqlite3.Error) as exc:
             parser.error(str(exc))
         print(json.dumps(result, indent=2))
         return 0

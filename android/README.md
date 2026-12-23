@@ -1,4 +1,4 @@
-# Saaya Sensor Setup (0.3.0)
+# Saaya Sensor Setup (0.3.1)
 
 A minimal source-only Android companion for Phases 1b and 2. It has no background service or Internet permission. Optional runtime permissions are requested only when the user chooses a sensor test. The setup screen displays feature flags and permission status; a user explicitly exports the JSON to a local file through the Android document picker. The exported report contains only schema version, Android API level, a fixed mode, a false collection flag, four hardware booleans and four permission states.
 
@@ -27,3 +27,5 @@ Keep the screen visible, enable Wi-Fi/Bluetooth using Android's own settings, an
 Save the aggregate JSON using the local document picker, then import it with `python -m saaya feasibility FILE`. The importer does not authenticate the file or determine device identity or intent. Empty results do not establish safety.
 
 Test denied permissions, disabled radios, screen dismissal/cancel, empty or stale Wi-Fi cache, ten-second BLE completion and export/import. Conduct tests with consenting participants in controlled settings. Do not use the test to confront anyone.
+
+The companion clears the previous count when a permission request starts. Test grant and denial separately using the [Phase 6 checklist](../docs/FIELD_TEST.md).

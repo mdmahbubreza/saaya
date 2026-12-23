@@ -19,3 +19,5 @@ SQLite in Termux private application data by default, using foreign keys, transa
 Host tests cover create, add, close/reopen, summary math, missing status, rejects, cascade deletion, expiry, limits, file mode, CLI workflow and synthetic separation. Native Android compile and handset coverage remain unverified. A low or high event count does not establish safety, intent or following.
 
 Phase 5 adds optional self-reported mode, duration and distance in a separate session-linked table; no coordinates or routes are stored. Context is deleted with its session. Export files are separate and must be managed by the user.
+
+Phase 6 uses read-only SQLite connections for history, reports and journey lookups. Write operations initialize schema changes. Use a regular file for the database. Symlink database paths are rejected.

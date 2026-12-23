@@ -17,7 +17,7 @@ def notify_review(*, which=None, run=None):
     try:
         result = run([executable, "--title", TITLE, "--content", CONTENT],
                      capture_output=True, text=True, timeout=5, check=False)
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, UnicodeError, subprocess.SubprocessError):
         return "Notification request failed. Review notices in the terminal."
     if result.returncode != 0:
         return "Notification request failed. Review notices in the terminal."

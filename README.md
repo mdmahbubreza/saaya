@@ -2,7 +2,17 @@
 
 Experimental, offline-first personal safety awareness software for a single unrooted Android phone.
 
-Saaya uses a terminal interface in Termux. The initial milestone checks whether the local environment is suitable for future, user-initiated sensor features. It does not scan nearby devices, determine whether someone is following you, or certify safety.
+Saaya reviews local reports in Termux. The optional Android companion checks cached Wi-Fi results and counts BLE advertisement events in short foreground tests. Aggregate counts cannot determine whether a person is following you.
+
+## Phase 6 handset review
+
+CLI 0.7.0 adds an offline field review for one or more aggregate reports exported by the Android companion. Companion 0.3.1 includes permission handling fixes. Physical device validation is pending.
+
+```sh
+python -m saaya field-test ~/storage/downloads/saaya-feasibility.json
+```
+
+See the [field test guide](docs/FIELD_TEST.md) for the Android build, permission checks, optional battery comparison and installation smoke test.
 
 ## Quick start (Phase 1)
 
@@ -121,7 +131,7 @@ The dashboard is a dependency-free, line-oriented terminal interface. It runs in
 
 Data-quality notices distinguish missing results, empty/stale caches and possible duplicate imports. If notices exist, **N** offers an optional, confirmed Android notification containing only a generic review reminder via Termux:API, with no identifiers, counts or session details. It is not an emergency alert. A successful helper exit does not verify OS notification delivery.
 
-The Phase 4 Python CLI was 0.5.0; the optional Android companion remains 0.3.0. Android APK compilation and handset validation are still pending. See [dashboard guide](docs/DASHBOARD.md).
+Phase 4 used CLI 0.5.0 and Android companion 0.3.0. Android APK compilation and handset validation are still pending. See [dashboard guide](docs/DASHBOARD.md).
 
 ## Phase 5: journey context and report exports (CLI 0.6.0)
 

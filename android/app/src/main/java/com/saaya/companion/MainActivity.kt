@@ -16,6 +16,8 @@ import java.io.IOException
 class MainActivity : Activity() {
     companion object {
         private const val EXPORT_REQUEST = 701
+        private const val WIFI_REQUEST = 702
+        private const val BLE_REQUEST = 703
     }
 
     private lateinit var preview: TextView
@@ -59,7 +61,7 @@ class MainActivity : Activity() {
         wifiButton = Button(this).apply {
             text = "Test cached Wi-Fi results"
             setOnClickListener {
-                if (ensurePermissions(arrayOf("android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"),
+                if (ensurePermissions(WIFI_REQUEST, arrayOf("android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"),
                         "android.permission.ACCESS_FINE_LOCATION")) feasibility.readWifiCache()
             }
         }
@@ -70,7 +72,7 @@ class MainActivity : Activity() {
                     else "android.permission.ACCESS_FINE_LOCATION"
                 val permissions = if (Build.VERSION.SDK_INT >= 31) arrayOf(required)
                     else arrayOf("android.permission.ACCESS_COARSE_LOCATION", required)
-                if (ensurePermissions(permissions, required)) feasibility.startBle()
+                if (ensurePermissions(BLE_REQUEST, permissions, required)) feasibility.startBle()
             }
         }
         exportTestButton = Button(this).apply {
@@ -94,11 +96,27 @@ class MainActivity : Activity() {
         preview.text = CapabilityReport.create(this).toString(2)
     }
 
-    private fun ensurePermissions(permissions: Array<String>, required: String): Boolean {
+    private fun ensurePermissions(code: Int, permissions: Array<String>, required: String): Boolean {
         if (checkSelfPermission(required) == PackageManager.PERMISSION_GRANTED) return true
-        requestPermissions(permissions, 702)
-        Toast.makeText(this, "After granting permission, tap the test again.", Toast.LENGTH_LONG).show()
+        feasibility.permissionResult(code == WIFI_REQUEST, granted = false)
+        requestPermissions(permissions, code)
         return false
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != WIFI_REQUEST && requestCode != BLE_REQUEST) return
+        refresh()
+        val wifi = requestCode == WIFI_REQUEST
+        val required = if (!wifi && Build.VERSION.SDK_INT >= 31)
+            "android.permission.BLUETOOTH_SCAN" else "android.permission.ACCESS_FINE_LOCATION"
+        val granted = checkSelfPermission(required) == PackageManager.PERMISSION_GRANTED
+        feasibility.permissionResult(wifi, granted)
+        val message = if (granted) "Permission granted. Tap the test to run it."
+            else "Permission unavailable. This test did not run."
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     private fun refreshSensor() {
@@ -149,7 +167,7 @@ class MainActivity : Activity() {
         try {
             val stream = contentResolver.openOutputStream(uri) ?: throw IOException("No output stream")
             stream.use { it.write(report.toByteArray(Charsets.UTF_8)) }
-            Toast.makeText(this, "Capability report exported.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Report exported.", Toast.LENGTH_SHORT).show()
         } catch (_: IOException) {
             Toast.makeText(this, "Export failed. Try a local folder.", Toast.LENGTH_LONG).show()
         } catch (_: SecurityException) {

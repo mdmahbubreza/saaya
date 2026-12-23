@@ -39,6 +39,13 @@ class SensorFeasibility(private val context: Context, private val changed: () ->
         JSONObject().put("status", status).put("advertisement_events", count ?: JSONObject.NULL)
             .put("window_seconds", if (status == "completed") 10 else JSONObject.NULL)
 
+    fun permissionResult(forWifi: Boolean, granted: Boolean) {
+        if (running) return
+        val status = if (granted) "not_run" else "permission_denied"
+        if (forWifi) wifi = wifiResult(status) else ble = bleResult(status)
+        changed()
+    }
+
     fun readWifiCache() {
         if (running) return
         wifi = try {

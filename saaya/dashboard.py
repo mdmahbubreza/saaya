@@ -6,6 +6,7 @@ from pathlib import Path
 
 from . import __version__
 from .companion import ReportError
+from .journey import JourneyError
 from .feasibility import load_feasibility
 from .notifications import notify_review
 from .sessions import SessionError
@@ -154,7 +155,7 @@ def run_dashboard(store, *, selected=None, once=False, read=None, write=None, no
         except (EOFError, KeyboardInterrupt):
             write("\nDashboard closed. Saved sessions are unchanged by exit.")
             return 0
-        except (SessionError, ReportError, OSError, sqlite3.Error) as exc:
+        except (SessionError, JourneyError, ReportError, OSError, sqlite3.Error) as exc:
             write(_wrapped(f"Operation failed: {exc}"))
             if once:
                 return 2

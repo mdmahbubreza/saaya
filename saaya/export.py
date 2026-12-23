@@ -38,6 +38,10 @@ def _csv_content(doc):
     output = io.StringIO(newline="")
     writer = csv.DictWriter(output, fieldnames=list(row))
     writer.writeheader()
+    # Protect spreadsheet readers even if bookkeeping fields in SQLite were edited.
+    for key, value in row.items():
+        if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+            row[key] = "'" + value
     writer.writerow(row)
     return output.getvalue()
 

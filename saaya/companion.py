@@ -1,7 +1,8 @@
 """Strict, bounded importer for user-exported Android diagnostics."""
 
 import json
-from pathlib import Path
+import os
+import stat
 
 MAX_REPORT_BYTES = 8192
 FEATURES = frozenset({"wifi", "bluetooth", "ble", "gps"})
@@ -23,16 +24,36 @@ def _unique_fields(pairs):
     return result
 
 
-def load_report(path: str) -> dict:
+def parse_document(data):
+    if not isinstance(data, (str, bytes)):
+        raise ReportError("Invalid report data")
+    if len(data) > MAX_REPORT_BYTES:
+        raise ReportError("Report exceeds size limit")
     try:
-        with Path(path).open("rb") as source:
-            data = source.read(MAX_REPORT_BYTES + 1)
-        if len(data) > MAX_REPORT_BYTES:
-            raise ReportError("Report exceeds size limit")
-        report = json.loads(data.decode("utf-8"), object_pairs_hook=_unique_fields)
-    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as exc:
-        raise ReportError("Cannot read valid capability JSON") from exc
+        if isinstance(data, bytes):
+            data = data.decode("utf-8")
+        return json.loads(data, object_pairs_hook=_unique_fields)
+    except ReportError:
+        raise
+    except (ValueError, TypeError, RecursionError):
+        raise ReportError("Invalid report JSON") from None
 
+
+def read_document(path):
+    """Avoid waiting indefinitely on a FIFO or reading a device as a report."""
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+        with os.fdopen(fd, "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ReportError("A regular report file is required")
+            raw = stream.read(MAX_REPORT_BYTES + 1)
+        return parse_document(raw)
+    except (OSError, UnicodeError):
+        raise ReportError("Cannot read UTF-8 report file") from None
+
+
+def load_report(path: str) -> dict:
+    report = read_document(path)
     if not isinstance(report, dict) or report.keys() != FIELDS:
         raise ReportError("Unexpected report fields")
     if type(report["schema_version"]) is not int or report["schema_version"] != 1:

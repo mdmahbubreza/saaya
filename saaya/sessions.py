@@ -9,6 +9,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 from .analysis import summarize
+from .companion import MAX_REPORT_BYTES, parse_document
 from .feasibility import validate_feasibility
 from .journey import context
 
@@ -35,7 +36,19 @@ class SessionStore:
         self.path = Path(path).expanduser()
 
     @contextmanager
-    def _connect(self):
+    def _connect(self, *, readonly=False):
+        if self.path.is_symlink() or (self.path.exists() and not self.path.is_file()):
+            raise SessionError("Select a regular SQLite database file")
+        if readonly:
+            if not self.path.is_file():
+                raise SessionError("Session database not found")
+            uri = self.path.resolve().as_uri() + "?mode=ro"
+            with closing(sqlite3.connect(uri, uri=True, timeout=5)) as con:
+                con.row_factory = sqlite3.Row
+                con.execute("PRAGMA query_only = ON")
+                con.execute("BEGIN")
+                yield con
+            return
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         try:
             fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
@@ -100,10 +113,17 @@ class SessionStore:
             if row["closed_at"] is None:
                 con.execute("UPDATE sessions SET closed_at = ? WHERE id = ?", (_now(), session_id))
 
+    @staticmethod
+    def _has_snapshots(con):
+        return con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='snapshots'").fetchone() is not None
+
     def history(self):
         if not self.path.exists():
             return []
-        with self._connect() as con:
+        with self._connect(readonly=True) as con:
+            if not self._has_snapshots(con):
+                return [dict(row) for row in con.execute(
+                    "SELECT id, created_at, closed_at, 0 AS snapshot_count FROM sessions ORDER BY created_at DESC, id DESC")]
             return [dict(row) for row in con.execute("""
                 SELECT s.id, s.created_at, s.closed_at, COUNT(p.seq) AS snapshot_count
                 FROM sessions s LEFT JOIN snapshots p ON p.session_id = s.id
@@ -111,21 +131,29 @@ class SessionStore:
                 """)]
 
     def report(self, session_id):
-        with self._connect() as con:
+        with self._connect(readonly=True) as con:
             session = self._get(con, session_id)
-            rows = con.execute("SELECT payload FROM snapshots WHERE session_id = ? ORDER BY seq",
-                               (session_id,)).fetchall()
-            reports = [validate_feasibility(json.loads(row["payload"])) for row in rows]
+            rows = []
+            if self._has_snapshots(con):
+                rows = con.execute(
+                    "SELECT substr(CAST(payload AS BLOB), 1, ?) AS payload FROM snapshots "
+                    "WHERE session_id = ? ORDER BY seq LIMIT ?",
+                    (MAX_REPORT_BYTES + 1, session_id, MAX_SNAPSHOTS + 1)).fetchall()
+            if len(rows) > MAX_SNAPSHOTS:
+                raise SessionError("Invalid snapshot count")
+            reports = [parse_document(row["payload"]) for row in rows]
             journey = self._journey(con, session_id)
             return {"session": session, "analysis": summarize(reports), "journey": journey}
 
     @staticmethod
     def _journey(con, session_id):
+        if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='journey_context'").fetchone():
+            return None
         row = con.execute("SELECT mode, duration_minutes, distance_m FROM journey_context WHERE session_id = ?", (session_id,)).fetchone()
         return context(**dict(row)) if row is not None else None
 
     def journey(self, session_id):
-        with self._connect() as con:
+        with self._connect(readonly=True) as con:
             self._get(con, session_id)
             return self._journey(con, session_id)
 
