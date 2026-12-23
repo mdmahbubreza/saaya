@@ -1,163 +1,163 @@
-# Saaya
+<p align="center">
+  <img src="assets/saaya.svg" alt="A walker casts a long shadow on a mountain road at dusk" width="100%" />
+</p>
 
-Experimental, offline-first personal safety awareness software for a single unrooted Android phone.
+<h1 align="center">Saaya</h1>
 
-Saaya reviews local reports in Termux. The optional Android companion checks cached Wi-Fi results and counts BLE advertisement events in short foreground tests. Aggregate counts cannot determine whether a person is following you.
+<p align="center">
+  <strong>Private journey logs and report review in your terminal</strong><br/>
+  <em>Safar tumhara, saaya tumhara.</em>
+</p>
 
-## Phase 6 handset review
+<p align="center">
+  <img src="https://img.shields.io/badge/Terminal-Termux-172B38?style=flat-square" alt="Terminal · Termux" />
+  <img src="https://img.shields.io/badge/Python-3.10%2B-376C85?style=flat-square" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/Storage-SQLite-416963?style=flat-square" alt="Storage · SQLite" />
+  <img src="https://img.shields.io/badge/Runtime-Offline-956537?style=flat-square" alt="Offline runtime" />
+  <img src="https://img.shields.io/badge/CLI-0.8.0-293B49?style=flat-square" alt="CLI 0.8.0" />
+</p>
 
-CLI 0.7.0 adds an offline field review for one or more aggregate reports exported by the Android companion. Companion 0.3.1 includes permission handling fixes. Physical device validation is pending.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#screens">Terminal screenshots</a> ·
+  <a href="#controls">Controls</a> ·
+  <a href="#privacy">Privacy</a>
+</p>
+
+**Saaya** lets you record a journey on your phone, review saved Wi-Fi and Bluetooth Low Energy (BLE) summaries, and export a private report. It runs in Termux with Python’s standard library. You can use the entire journey workflow without a sensor report, a separate Saaya APK, root access or external hardware.
+
+> *रास्ते चाहे जो भी हों, अपने सफ़र का हिसाब अपने पास रहे।*
+
+**Can Saaya tell if someone is following you?** No. This version has no live scanner. A saved count cannot identify a person, establish that the same device appeared twice, or tell you whether you are safe.
+
+---
+
+<a id="quick-start"></a>
+## 🚀 Clone and run
+
+In Termux, install Git and Python if needed. Use a GitHub account with access to this private repository.
 
 ```sh
-python -m saaya field-test ~/storage/downloads/saaya-feasibility.json
+pkg install git python
+git clone https://github.com/mdmahbubreza/saaya.git
+cd saaya
+python -m saaya
 ```
 
-See the [field test guide](docs/FIELD_TEST.md) for the Android build, permission checks, optional battery comparison and installation smoke test.
+That opens the interactive dashboard directly. No `pip install`, build step or API key is required. On Linux or macOS with Git and Python 3.10+ installed, skip the `pkg` line and use `python3` if needed.
 
-## Quick start (Phase 1)
-
-Install Termux and (optionally) the matching Termux:API add-on from the same supported distribution source. In Termux:
+**Try the demo first** to see a sample report without creating a session, accessing sensors or saving data.
 
 ```sh
-pkg install python git
-# Optional, if the matching Termux:API add-on is installed
-pkg install termux-api
-```
-
-Clone this private repository using your authorized GitHub credentials or transfer an authorized copy to your phone. Do not enter GitHub credentials into Saaya.
-
-From the repository directory:
-
-```sh
-python -m saaya doctor
-python -m saaya doctor --json
-python -m saaya --help
-```
-
-Optional installation (Python 3.10+):
-
-```sh
-python -m pip install --no-build-isolation .
-saaya doctor
-```
-
-The doctor checks command availability, Android API level when accessible, and whether the process appears to be running under Termux. A present command is not proof that an Android permission, usable sensor, or fresh observation is available.
-
-## Development
-
-```sh
-python -m unittest discover -s tests -v
-```
-
-See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), and [Android test checklist](docs/ANDROID_TEST.md).
-
-## Privacy and safety
-
-No network access, account, root, external sensors or background scanning is required. An optional one-shot own-device GPS quality check accesses a location response only after explicit consent; coordinates are not displayed or retained by Saaya. Optional foreground tests count cached Wi-Fi results and BLE advertisement events without retaining identifiers. Future work must use bounded, user-initiated operations, communicate limitations and avoid persistent identifiers or identifying individuals. Android's built-in unwanted-tracker protections should remain enabled.
-
-References: [Kismet](https://github.com/kismetwireless/kismet), [Chasing Your Tail NG](https://github.com/ArgeliusLabs/Chasing-Your-Tail-NG), [Termux:API](https://github.com/termux/termux-api). No upstream code is incorporated at this stage.
-
-## Phase 1b: Android companion (source implemented; APK build pending)
-
-The companion has only a small Android setup screen. Its capability report does not scan or collect locations or device identifiers. Optional explicit sensor tests may request Android runtime permissions. Export its JSON using the Android file picker and choose an on-device folder (e.g. Downloads). Termux reads the exported file only when you supply it explicitly:
-
-```sh
-termux-setup-storage
-python -m saaya doctor --companion-report ~/storage/downloads/saaya-capabilities.json
-```
-
-Grant shared-storage access to Termux only if you choose this file-transfer method. The report is a manually imported, unverified snapshot, not a live bridge. See [Android build guide](android/README.md).
-
-## Phase 2: bounded sensor feasibility checks (0.3.0)
-
-The Android setup screen offers two user-initiated tests:
-
-- Cached Wi-Fi: reports the count of access-point results and how many are at most 60 seconds old. No new Wi-Fi scan is triggered.
-- BLE: counts advertisement callbacks for up to 10 seconds in the foreground. Leaving the screen cancels the test. The reported count is not a count of distinct devices.
-
-The native code does not read addresses, device names, advertised contents, location coordinates or signal fingerprints. Neither test proves or disproves following.
-
-Export the aggregate report to Downloads and run:
-
-```sh
-python -m saaya feasibility ~/storage/downloads/saaya-feasibility.json
-```
-
-The Python importer rejects unexpected fields, invalid status/count pairs, oversized files, duplicate fields and identifier-bearing additions. No report is automatically saved or uploaded. This remains source-only until the APK builds and controlled handset tests pass.
-
-## Phase 3: local session summaries (CLI 0.4.0)
-
-Try the synthetic scenarios without a phone or a database:
-
-```sh
-python -m saaya simulate --scenario mixed
-python -m saaya simulate --scenario stale
-```
-
-To explicitly store your own aggregate feasibility reports:
-
-```sh
-python -m saaya session start
-# Copy the session_id printed by the command
-python -m saaya session add SESSION_ID ~/storage/downloads/saaya-feasibility.json
-python -m saaya session finish SESSION_ID
-python -m saaya history
-python -m saaya report SESSION_ID
-```
-
-The CLI stores only schema-validated aggregate snapshots, their import order and local session management timestamps. Import time is not the radio observation time. Results may overlap or repeat; a report does not authenticate its source. The default SQLite file is `~/.local/share/saaya/sessions.sqlite3` (or under `XDG_DATA_HOME`). It is created with owner-only file permissions on supported filesystems; it is not encrypted independently from Android's storage protections. Do not use public/shared storage for the database.
-
-Manage retention explicitly:
-
-```sh
-python -m saaya session delete SESSION_ID --yes
-python -m saaya session purge-expired --yes
-```
-
-Purge removes closed sessions at least 30 days after closure. No automatic purge occurs; 100 sessions and 50 snapshots per session are enforced. Deletion removes records in SQLite; filesystem remnants, separate exports or backups are not guaranteed to be erased. Synthetic scenarios never write to session storage.
-
-Reports provide counts, completion status and freshness limitations; no person identification, proximity inference, following determination or safety score. See [session design](docs/SESSIONS.md).
-
-## Phase 4: interactive terminal dashboard (CLI 0.5.0)
-
-```sh
-python -m saaya dashboard
-python -m saaya dashboard --once
-python -m saaya dashboard --once --session SESSION_ID
 python -m saaya dashboard --demo stale
 ```
 
-The dashboard is a dependency-free, line-oriented terminal interface. It runs in Termux without requiring full-screen terminal libraries. Choose **S** (start), **O** (select), **I** (import a saved aggregate JSON), **F** (finish), **D** (delete with explicit confirmation), **R** (refresh), or **Q** (quit). Quitting leaves open sessions intact; the dashboard never initiates a sensor scan. The synthetic demo and a one-shot empty history view never create a database.
-
-Data-quality notices distinguish missing results, empty/stale caches and possible duplicate imports. If notices exist, **N** offers an optional, confirmed Android notification containing only a generic review reminder via Termux:API, with no identifiers, counts or session details. It is not an emergency alert. A successful helper exit does not verify OS notification delivery.
-
-Phase 4 used CLI 0.5.0 and Android companion 0.3.0. Android APK compilation and handset validation are still pending. See [dashboard guide](docs/DASHBOARD.md).
-
-## Phase 5: journey context and report exports (CLI 0.6.0)
-
-Optionally attach your own estimated travel mode, duration and distance to a session. These are self-reported, not GPS measurements, and are never aligned with radio observations.
+To update an existing clone, run these commands inside the repository.
 
 ```sh
-python -m saaya journey set SESSION_ID --mode walking --duration-minutes 20 --distance-m 1200
-python -m saaya journey show SESSION_ID
-python -m saaya journey clear SESSION_ID --yes
+git pull --ff-only
+python -m saaya
 ```
 
-The set command replaces the previous context (omitted values become unknown). The dashboard and report show it separately from observation analysis. No addresses, routes or third-party device positions are accepted.
+<a id="screens"></a>
+## 🖥️ Inside the terminal
 
-Optional own-device GPS quality check (requires the Termux:API add-on and Android location permission):
+<table>
+  <tr>
+    <th width="50%">Journey dashboard</th>
+    <th width="50%">Data quality review</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="assets/terminal-journey.svg"><img src="assets/terminal-journey.svg" width="100%" alt="Saaya dashboard showing a closed 20-minute walk of 1,200 metres and the keyboard menu" /></a></td>
+    <td valign="top"><a href="assets/terminal-report.svg"><img src="assets/terminal-report.svg" width="100%" alt="Saaya stale demo showing two completed Wi-Fi tests with zero fresh results and a data quality warning" /></a></td>
+  </tr>
+  <tr>
+    <td valign="top">A sample walk saved entirely from the keyboard. No sensor report was imported.</td>
+    <td valign="top">The demo shows why a completed test can still contain old results. Neither snapshot has a Wi-Fi result from the last 60 seconds.</td>
+  </tr>
+</table>
+
+These SVG captures show the running CLI in a host terminal emulator using sample data. Select either image for a larger view.
+
+<a id="controls"></a>
+## ⌨️ Your first journey
+
+Press **Enter** after each selection. Try **S → J → F → E → Q**.
+
+| Key | Action |
+|---|---|
+| **S** | Start a session and select it. |
+| **J** | Choose a travel mode. Enter estimated minutes and metres or leave either blank. Confirm with **Y**. |
+| **F** | Finish the session. You can still edit journey details later. |
+| **E** | Export a new file such as `~/walk.json` or `~/walk.csv`. Existing files are protected. |
+| **Q** | Quit. Open sessions remain open. |
+| **O** / **R** | Open a saved session by number or refresh the display. |
+| **I** | Import a saved aggregate JSON report into an open session. |
+| **D** | Delete the selected session after typing `DELETE`. |
+| **N** | Request an optional local review reminder if Termux:API is available. |
+
+## ✨ What Saaya can review
+
+- **Your journey** includes a travel mode, estimated time and distance. You supply these details yourself.
+- **Saved reports** show cached and fresh Wi-Fi access-point counts and BLE advertisement event counts. One device can produce many events.
+- **Data quality** flags empty caches, stale results, incomplete tests and identical consecutive imports. Missing observations stay separate from zero counts.
+- **History and exports** let you reopen earlier sessions and create JSON or CSV summaries. The dashboard omits session IDs and management timestamps from exports.
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    A[Journey entered in Termux] --> C[(Local SQLite)]
+    B[Optional saved report] --> V[Validate fields and counts]
+    V --> C
+    C --> D[Terminal dashboard]
+    D --> E[Optional JSON or CSV export]
+    F[Synthetic demo] --> G[In-memory preview]
+```
+
+### Useful commands
+
+Run these from the cloned directory. Replace `SESSION_ID` with an ID from `history`. The last two commands require an existing aggregate report.
 
 ```sh
-python -m saaya journey gps-check --yes
+python -m saaya --help
+python -m saaya doctor
+python -m saaya dashboard --once
+python -m saaya history
+python -m saaya report SESSION_ID
+python -m saaya feasibility trial.json
+python -m saaya field-test trial-*.json
 ```
 
-The one-shot GPS request is subject to a 30-second helper timeout. Saaya returns only a coarse accuracy band or a failure status; no coordinates, raw output or GPS result is saved. The Android system or helper may handle location internally. This is not a location-sharing or route-tracking feature.
+Missing optional helpers in `doctor` do not block the dashboard. The optional GPS quality check and Android notification helper require Termux:API. Neither runs automatically.
 
-Export local summaries as new files:
+<a id="privacy"></a>
+## 🔐 Privacy and storage
+
+Sessions stay in `~/.local/share/saaya/sessions.sqlite3` by default, or under `XDG_DATA_HOME` when set. Use private storage. SQLite data is not separately encrypted. Saaya does not store routes, device addresses, phone numbers or owner identities.
+
+You can remove a session with **D**. To remove all sessions closed at least 30 days ago, run `python -m saaya session purge-expired --yes`. Exports are independent files and remain until you delete them.
+
+## 🧰 Development
+
+| Component | Location |
+|---|---|
+| Terminal commands and dashboard | [saaya/cli.py](saaya/cli.py) · [saaya/dashboard.py](saaya/dashboard.py) |
+| Validation and summaries | [saaya/feasibility.py](saaya/feasibility.py) · [saaya/analysis.py](saaya/analysis.py) |
+| Storage, journeys and exports | [saaya/sessions.py](saaya/sessions.py) · [saaya/journey.py](saaya/journey.py) · [saaya/export.py](saaya/export.py) |
+| Tests and optional packaging | [tests](tests/) · [Terminal guide](docs/TERMINAL.md) |
 
 ```sh
-python -m saaya export SESSION_ID summary.json --format json
-python -m saaya export SESSION_ID summary.csv --format csv
+python -m unittest discover -s tests -q
 ```
 
-Exports omit session IDs and timestamps by default. Explicitly add `--include-bookkeeping` if you need these local session metadata fields. The exported context and summaries can still reveal information about your own activity; keep exports private unless you choose to share them. Existing files are not overwritten, and exported files are not removed when deleting a session. For details see [journey and report design](docs/JOURNEY.md).
+See the [dashboard guide](docs/DASHBOARD.md), [session design](docs/SESSIONS.md), [journey and exports guide](docs/JOURNEY.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
+
+Earlier research drew inspiration from [Kismet](https://github.com/kismetwireless/kismet) and [Chasing Your Tail NG](https://github.com/ArgeliusLabs/Chasing-Your-Tail-NG). Neither is a dependency.
+
+---
+
+<p align="center">
+  <strong>Saaya · साया</strong><br/>
+  <em>Safar tumhara, saaya tumhara.</em>
+</p>

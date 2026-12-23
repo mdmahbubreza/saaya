@@ -1,15 +1,17 @@
 # Roadmap
 
+The active target is the Termux terminal. Earlier Android prototype work is retained for reference only.
+
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Repository, architecture, privacy and feasibility boundaries | Implemented |
 | 1a | Dependency-free Python CLI and prerequisite checks | Implemented; Android verification pending |
-| 1b | Android-native Kotlin capability and permission report export/import (live IPC deferred) | Source implemented; APK and handset validation pending |
-| 2 | Controlled, user-initiated aggregate sensor feasibility tests | Source implemented; APK and handset validation pending |
+| 1b | Android-native Kotlin capability and permission report export/import (live IPC deferred) | Historical prototype |
+| 2 | Controlled, user-initiated aggregate sensor feasibility tests | Historical prototype |
 | 3 | Privacy-preserving local session summaries and synthetic tests | Implemented; host tests passed |
 | 4 | Terminal safety UX and notifications | Implemented; host tests passed, Android delivery pending |
 | 5 | User-owned journey context and reports | Implemented; host tests passed, GPS handset check pending |
-| 6 | [Field testing and hardening](FIELD_TEST.md) | CLI checks and installation tests passed. Android build, battery and handset trials pending |
-| 7 | Packaging and release after review | Planned |
+| 6 | [Field testing and hardening](FIELD_TEST.md) | CLI checks and installation tests passed. Battery and handset trials pending |
+| 7 | [Direct terminal launch, journey entry, exports and optional packaging](TERMINAL.md) | CLI 0.8.0 host tests passed. Physical Termux check pending |
 
 Gate: do not describe the project as validated following detection until appropriate testing supports its claims; radio recurrence alone is not proof of intent or identity.

@@ -1,5 +1,7 @@
 # Saaya Sensor Setup (0.3.1)
 
+> Historical Android prototype notes. For the current terminal-only workflow, see [Clone and run](../README.md#quick-start). No APK is required.
+
 A minimal source-only Android companion for Phases 1b and 2. It has no background service or Internet permission. Optional runtime permissions are requested only when the user chooses a sensor test. The setup screen displays feature flags and permission status; a user explicitly exports the JSON to a local file through the Android document picker. The exported report contains only schema version, Android API level, a fixed mode, a false collection flag, four hardware booleans and four permission states.
 
 ## Build

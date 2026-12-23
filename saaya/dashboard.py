@@ -6,7 +6,8 @@ from pathlib import Path
 
 from . import __version__
 from .companion import ReportError
-from .journey import JourneyError
+from .journey import JourneyError, MODES, MAX_DURATION_MIN, MAX_DISTANCE_M
+from .export import write_export
 from .feasibility import load_feasibility
 from .notifications import notify_review
 from .sessions import SessionError
@@ -75,7 +76,11 @@ def render_dashboard(history, report=None):
                 lines.append(f"Duration: {journey['duration_minutes']} min")
             if journey["distance_m"] is not None:
                 lines.append(f"Distance: {journey['distance_m']} m")
-        lines.append(render_analysis(report["analysis"]))
+        if report["analysis"]["snapshot_count"]:
+            lines.append(render_analysis(report["analysis"]))
+        else:
+            lines.append("No reports imported. Use J for travel details.")
+
     return "\n".join(lines)
 
 
@@ -84,6 +89,55 @@ def render_demo(scenario):
     return "\n".join([f"SAAYA {__version__} | SYNTHETIC DEMO", "=" * 42,
                       f"Scenario: {scenario}", "No data saved; no sensors accessed.",
                       render_analysis(scenario_data["analysis"])])
+
+
+def _optional_number(read, label, limit):
+    answer = read(f"{label} (0-{limit}, blank if unknown): ").strip()
+    if not answer:
+        return None
+    if (not answer.isascii() or not answer.isdecimal() or
+            len(answer) > len(str(limit)) or int(answer) > limit):
+        raise JourneyError(f"Enter a whole number from 0 to {limit}")
+    return int(answer)
+
+
+def _edit_journey(store, selected, report, read, write):
+    write("Travel mode")
+    for index, mode in enumerate(MODES, 1):
+        write(f"  {index}. {mode.replace('_', ' ')}")
+    answer = read("Mode number (blank to cancel): ").strip()
+    if not answer:
+        return
+    if answer not in {str(i) for i in range(1, len(MODES) + 1)}:
+        write("Invalid mode. Journey unchanged.")
+        return
+    mode = MODES[int(answer) - 1]
+    minutes = _optional_number(read, "Minutes", MAX_DURATION_MIN)
+    meters = _optional_number(read, "Meters", MAX_DISTANCE_M)
+    verb = "Replace existing journey" if report["journey"] else "Save journey"
+    if read(f"{verb}? [y/N]: ").strip().lower() == "y":
+        store.set_journey(selected, mode, minutes, meters)
+        write("Journey saved.")
+    else:
+        write("Journey unchanged.")
+
+
+def _export_summary(report, read, write):
+    name = read("New .json or .csv file (blank to cancel): ").strip()
+    if not name:
+        return
+    suffix = Path(name).suffix.lower()
+    if suffix not in {".json", ".csv"}:
+        write("Choose a .json or .csv file.")
+        return
+    try:
+        write_export(name, report, suffix[1:])
+    except FileExistsError:
+        write("File already exists. Choose a new name.")
+    except (ValueError, RuntimeError):
+        write("Invalid export path.")
+    else:
+        write("Summary exported without session ID or timestamps.")
 
 
 def run_dashboard(store, *, selected=None, once=False, read=None, write=None, notify=None):
@@ -103,7 +157,7 @@ def run_dashboard(store, *, selected=None, once=False, read=None, write=None, no
             write(render_dashboard(history, report))
             if once:
                 return 0
-            write("\n[S] Start   [O] Select   [I] Import\n[F] Finish  [D] Delete   [R] Refresh\n[N] Local review reminder   [Q] Quit")
+            write("\n[S] Start   [O] Select   [I] Import\n[F] Finish  [D] Delete   [R] Refresh\n[J] Journey [E] Export   [Q] Quit\n[N] Optional local reminder")
             action = read("Action: ").strip().lower()
             if action == "q":
                 return 0
@@ -121,11 +175,15 @@ def run_dashboard(store, *, selected=None, once=False, read=None, write=None, no
                     write("Invalid session number.")
                     continue
                 selected = history[int(choice) - 1]["id"]
-            elif action in {"i", "f", "d", "n"}:
+            elif action in {"i", "f", "d", "n", "j", "e"}:
                 if selected is None:
                     write("Select a session first.")
                     continue
-                if action == "i":
+                if action == "j":
+                    _edit_journey(store, selected, report, read, write)
+                elif action == "e":
+                    _export_summary(report, read, write)
+                elif action == "i":
                     if report["session"]["closed_at"] is not None:
                         write("Session is closed.")
                         continue

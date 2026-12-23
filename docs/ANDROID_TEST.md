@@ -1,5 +1,7 @@
 # Phase 1a handset test
 
+> Historical Android prototype notes. For the current terminal-only workflow, see [Clone and run](../README.md#quick-start). No APK is required.
+
 1. Use a stock Android handset, with Termux from a supported installation source.
 2. Install Python and optionally Termux:API and its matching add-on as described in README.
 3. Run `python -m saaya doctor` from the project directory.

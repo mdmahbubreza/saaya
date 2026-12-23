@@ -1,13 +1,15 @@
-# Phase 4 — Local terminal dashboard
+# Local terminal dashboard
 
 ## Interaction
 
-Run `python -m saaya dashboard` in Termux. The menu works on narrow terminals without extra packages, ANSI color dependence or fullscreen terminal requirements. It displays a list of saved sessions, their lifecycle status, an explicitly selected session and aggregate count summaries. Use Enter after each action. No automatic scanning or background activity is initiated.
+Run `python -m saaya` from the cloned repository in Termux. The explicit `dashboard` subcommand also works. The menu works on narrow terminals without extra packages, ANSI color dependence or fullscreen terminal requirements. It displays a list of saved sessions, their lifecycle status, an explicitly selected session and aggregate count summaries. Use Enter after each action. No automatic scanning or background activity is initiated.
 
 | Key | Action |
 |---|---|
 | S | Create a new local session and select it |
 | O | Select a saved session by displayed number |
+| J | Enter or replace self-reported journey details after confirmation |
+| E | Save a new JSON or CSV summary without bookkeeping fields |
 | I | Import a user-selected aggregate JSON file into the open session |
 | F | Finish the selected session |
 | D | Delete selected session only after typing DELETE |
@@ -25,4 +27,4 @@ Reference: https://github.com/termux/termux-api-package/blob/master/scripts/term
 
 ## Limitations
 
-The dashboard summarizes user-imported aggregate reports. It is not a live scan panel, radar, device tracker, threat score or guarantee of safety. Completed means test execution was reported, not that sensor coverage is adequate. Host tests simulate menu input and notification helper calls. Android hardware and delivery must be tested on a physical device.
+The dashboard shows self-reported journey details even when no aggregate reports are imported. It is not a live scan panel, radar, device tracker, threat score or guarantee of safety. Completed means test execution was reported, not that sensor coverage is adequate. Host tests simulate menu input and notification helper calls. Android hardware and delivery must be tested on a physical device.

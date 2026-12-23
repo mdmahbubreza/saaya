@@ -1,5 +1,7 @@
 # Phase 6 handset validation
 
+> Historical Android prototype notes. For the current terminal-only workflow, see [Clone and run](../README.md#quick-start). No APK is required.
+
 The CLI accepts saved aggregate reports only. It never starts a radio, sends a notification, reads GPS, or writes a session during a field review. A passing CLI run means the documents were processed successfully. Inspect the reported outcomes separately.
 
 ## Run on one phone

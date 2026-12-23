@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "saaya"
-version = "0.7.0"
-description = "Android terminal-based personal safety awareness research"
+version = "0.8.0"
+description = "Offline session and report tools for the Termux terminal"
 requires-python = ">=3.10"
 dependencies = []
 

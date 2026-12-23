@@ -2,12 +2,16 @@
 
 import argparse
 import json
+import os
 import sqlite3
+import subprocess
 import sys
+from pathlib import Path
 from typing import Optional, Sequence
 
 from . import __version__
 from .doctor import diagnose
+from .installer import destination, package_program, uninstall
 from .companion import load_report, ReportError
 from .feasibility import load_feasibility
 from .sessions import SessionStore, SessionError, default_db
@@ -19,15 +23,18 @@ from .field import evaluate
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(prog="saaya", description="Android safety awareness research")
+    parser = argparse.ArgumentParser(prog="saaya", description="Offline Termux session and report tools. Run saaya to open the dashboard.")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--db", metavar="FILE", help="Session database override (default: private local data directory)")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("install", help="Install or update the standalone terminal command")
+    remove = commands.add_parser("uninstall", help="Remove the managed command and keep local data")
+    remove.add_argument("--yes", action="store_true", help="Confirm command removal")
     doctor = commands.add_parser("doctor", help="Check local prerequisites without collecting sensor data")
     doctor.add_argument("--json", action="store_true", help="Print machine-readable diagnostics")
     doctor.add_argument("--companion-report", metavar="FILE", help="Read a user-exported capability report")
     test = commands.add_parser("feasibility", help="Read an aggregate-only sensor test report")
-    test.add_argument("file", help="JSON exported by the Android companion")
+    test.add_argument("file", help="Saved aggregate JSON file")
     test.add_argument("--json", action="store_true", help="Print validated report")
     session = commands.add_parser("session", help="Manage explicitly saved aggregate sessions")
     ops = session.add_subparsers(dest="operation", required=True)
@@ -77,7 +84,30 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     field.add_argument("--battery", nargs=5, type=int,
                        metavar=("MIN", "BASE_START", "BASE_END", "TEST_START", "TEST_END"),
                        help="Equal-length unplugged trials, whole percentages")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        if not sys.stdin.isatty() or not sys.stdout.isatty():
+            parser.print_help()
+            return 0
+        argv = ["dashboard"]
     args = parser.parse_args(argv)
+    if args.command in {"install", "uninstall"}:
+        try:
+            if args.command == "install":
+                target = destination()
+                package_program(target)
+                print(f"Installed Saaya {__version__} at {target}")
+                if str(target.parent) not in os.get_exec_path():
+                    print('Add the command to this shell with export PATH="$HOME/.local/bin:$PATH"'
+                          if target.parent == Path.home() / ".local" / "bin"
+                          else 'Add the command to this shell with export PATH="$PREFIX/bin:$PATH"')
+            else:
+                if not args.yes:
+                    parser.error("Removing the installed command requires --yes")
+                print(f"Removed {uninstall()}. Sessions and exported files were kept.")
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            parser.error(str(exc))
+        return 0
     if args.command == "field-test":
         try:
             result = evaluate(args.reports, args.capabilities, args.battery)

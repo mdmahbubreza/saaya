@@ -16,10 +16,10 @@ class Check:
 
 
 COMMANDS = (
-    ("wifi", "termux-wifi-scaninfo", "Wi-Fi scan-result interface"),
+    ("wifi", "termux-wifi-scaninfo", "Wi-Fi command (unused by Saaya)"),
     ("location", "termux-location", "Own-location interface"),
     ("notification", "termux-notification", "Notification interface"),
-    ("vibration", "termux-vibrate", "Vibration interface"),
+    ("vibration", "termux-vibrate", "Vibration command (unused by Saaya)"),
 )
 
 
@@ -55,12 +55,13 @@ def diagnose(
         Check("android_api", "detected" if api is not None else "unknown",
               str(api) if api is not None else "API level unavailable."),
     ]
+    checks.append(Check("terminal", "available", "Sessions, journeys, demos and exports work without add-ons."))
     for name, command, label in COMMANDS:
         present = bool(which(command))
         checks.append(Check(name, "command_present" if present else "command_missing",
-                            f"{label}; permission and sensor status unverified."))
+                            f"Optional {label}. Permissions unverified."))
     checks.append(Check("ble_bridge", "report_import_only",
-                        "Native report export/import is supported; live BLE access is not verified."))
+                        "Saved reports only. This terminal does not scan for BLE devices."))
     return {
         "schema_version": 1,
         "mode": "prerequisite_check",
