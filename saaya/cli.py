@@ -3,6 +3,7 @@
 import argparse
 import json
 import sqlite3
+import sys
 from typing import Optional, Sequence
 
 from . import __version__
@@ -11,6 +12,7 @@ from .companion import load_report, ReportError
 from .feasibility import load_feasibility
 from .sessions import SessionStore, SessionError, default_db
 from .simulation import SCENARIOS, simulate
+from .dashboard import render_demo, run_dashboard
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -42,7 +44,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     report_parser.add_argument("id")
     sim = commands.add_parser("simulate", help="Run a synthetic scenario without saving data")
     sim.add_argument("--scenario", choices=SCENARIOS, default="mixed")
+    dashboard = commands.add_parser("dashboard", help="Open the interactive local session dashboard")
+    mode = dashboard.add_mutually_exclusive_group()
+    mode.add_argument("--once", action="store_true", help="Print a read-only view and exit")
+    mode.add_argument("--demo", choices=SCENARIOS, help="Show a synthetic preview without using storage")
+    dashboard.add_argument("--session", metavar="ID", help="Select an existing session")
     args = parser.parse_args(argv)
+    if args.command == "dashboard":
+        if args.demo:
+            if args.session:
+                parser.error("--demo cannot select a saved session")
+            print(render_demo(args.demo))
+            return 0
+        if not args.once and not sys.stdin.isatty():
+            parser.error("Interactive dashboard needs a terminal. Use --once or --demo.")
+        return run_dashboard(SessionStore(args.db or default_db()), selected=args.session, once=args.once)
     if args.command == "simulate":
         print(json.dumps(simulate(args.scenario), indent=2))
         return 0

@@ -10,7 +10,7 @@ Single stock Android phone; Termux CLI; no root, external radios, cloud or accou
 - Kotlin companion: minimal Android setup screen for declared feature and permission checks. Exports a capability-only JSON report with an explicit document picker. Optional explicitly initiated tests report aggregate cached Wi-Fi access-point and bounded foreground BLE event counts. No identifiers or location coordinates are retained.
 - Planned local IPC: versioned, minimal messages; caller authentication and explicit authorization required before any data exchange. No public network endpoint.
 - Local session storage: explicitly imported aggregate snapshots, bounded SQLite storage, manual expiry/deletion, no third-party device dossiers. See SESSIONS.md.
-- Future terminal UI: data freshness, sensor limitations and explanations rather than unsupported person-location or danger claims.
+- Terminal UI: interactive local summary dashboard, data freshness, sensor limitations, explicit generic review reminders rather than unsupported person-location or danger claims. See DASHBOARD.md.
 
 Kotlin source is implemented; APK build and handset verification are pending. Termux imports a manually exported, untrusted capability snapshot using a strict schema; it does not establish a live or authenticated IPC connection. Direct use of Kismet raw capture is not assumed on a stock Android phone.
 

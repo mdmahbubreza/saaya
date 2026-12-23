@@ -107,3 +107,18 @@ python -m saaya session purge-expired --yes
 Purge removes closed sessions at least 30 days after closure. No automatic purge occurs; 100 sessions and 50 snapshots per session are enforced. Deletion removes records in SQLite; filesystem remnants, separate exports or backups are not guaranteed to be erased. Synthetic scenarios never write to session storage.
 
 Reports provide counts, completion status and freshness limitations; no person identification, proximity inference, following determination or safety score. See [session design](docs/SESSIONS.md).
+
+## Phase 4: interactive terminal dashboard (CLI 0.5.0)
+
+```sh
+python -m saaya dashboard
+python -m saaya dashboard --once
+python -m saaya dashboard --once --session SESSION_ID
+python -m saaya dashboard --demo stale
+```
+
+The dashboard is a dependency-free, line-oriented terminal interface. It runs in Termux without requiring full-screen terminal libraries. Choose **S** (start), **O** (select), **I** (import a saved aggregate JSON), **F** (finish), **D** (delete with explicit confirmation), **R** (refresh), or **Q** (quit). Quitting leaves open sessions intact; the dashboard never initiates a sensor scan. The synthetic demo and a one-shot empty history view never create a database.
+
+Data-quality notices distinguish missing results, empty/stale caches and possible duplicate imports. If notices exist, **N** offers an optional, confirmed Android notification containing only a generic review reminder via Termux:API, with no identifiers, counts or session details. It is not an emergency alert. A successful helper exit does not verify OS notification delivery.
+
+The Python CLI is 0.5.0; the optional Android companion remains 0.3.0. Android APK compilation and handset validation are still pending. See [dashboard guide](docs/DASHBOARD.md).

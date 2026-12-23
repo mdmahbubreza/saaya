@@ -1,0 +1,158 @@
+"""Dependency-free, narrow-screen terminal dashboard; no background monitoring."""
+
+import sqlite3
+import textwrap
+from pathlib import Path
+
+from . import __version__
+from .companion import ReportError
+from .feasibility import load_feasibility
+from .notifications import notify_review
+from .sessions import SessionError
+from .simulation import simulate
+
+LIMITATION = "No live scanning. Counts cannot establish personal safety or following."
+
+
+def _wrapped(text, width=54):
+    return "\n".join(textwrap.wrap(str(text), width=width, break_long_words=False,
+                                    break_on_hyphens=False))
+
+
+def _status_line(name, sensor):
+    statuses = sensor["statuses"]
+    completed = statuses.get("completed", 0)
+    total = sum(statuses.values())
+    if total == 0:
+        return f"{name}: NO SNAPSHOTS"
+    if completed == 0:
+        return f"{name}: NO COMPLETED TESTS ({total} recorded)"
+    return f"{name}: {completed}/{total} completed"
+
+
+def _metric(label, values):
+    if values is None:
+        return f"{label}: not available"
+    return f"{label}: {values['min']} / {values['median']:g} / {values['max']}"
+
+
+def render_analysis(analysis):
+    lines = [
+        f"Imported snapshots: {analysis['snapshot_count']}",
+        _status_line("Wi-Fi", analysis["wifi"]),
+        _metric("  Cached min/median/max", analysis["wifi"]["cached_counts"]),
+        _metric("  Fresh min/median/max", analysis["wifi"]["fresh_counts"]),
+        _status_line("BLE", analysis["ble"]),
+        _metric("  Events min/median/max", analysis["ble"]["event_counts"]),
+        "",
+        "DATA QUALITY",
+    ]
+    if analysis["notices"]:
+        lines.extend(_wrapped("- " + note) for note in analysis["notices"])
+    else:
+        lines.append("No specific data-quality notices in this summary.")
+    lines.extend(["", _wrapped(analysis["limitation"])])
+    return "\n".join(lines)
+
+
+def render_dashboard(history, report=None):
+    lines = [f"SAAYA {__version__} | Local session dashboard", "=" * 42,
+             _wrapped(LIMITATION), "", f"Saved sessions: {len(history)}"]
+    for index, row in enumerate(history, 1):
+        state = "CLOSED" if row["closed_at"] is not None else "OPEN"
+        lines.append(f" {index:>3}. {row['id'][:8]}  {state}  {row['snapshot_count']} snapshots")
+    if report is None:
+        lines += ["", "No session selected. Select or start a session."]
+    else:
+        session = report["session"]
+        state = "CLOSED" if session["closed_at"] is not None else "OPEN"
+        lines += ["", f"SELECTED SESSION | {state}", session["id"], render_analysis(report["analysis"])]
+    return "\n".join(lines)
+
+
+def render_demo(scenario):
+    scenario_data = simulate(scenario)
+    return "\n".join([f"SAAYA {__version__} | SYNTHETIC DEMO", "=" * 42,
+                      f"Scenario: {scenario}", "No data saved; no sensors accessed.",
+                      render_analysis(scenario_data["analysis"])])
+
+
+def run_dashboard(store, *, selected=None, once=False, read=None, write=None, notify=None):
+    """Menu driven by explicit user input. EOF/interrupt exits without changing session state."""
+    read = input if read is None else read
+    write = print if write is None else write
+    notify = notify_review if notify is None else notify
+    while True:
+        try:
+            history = store.history()
+            if selected is not None and not any(row["id"] == selected for row in history):
+                write("Selected session no longer exists.")
+                if once:
+                    return 2
+                selected = None
+            report = store.report(selected) if selected is not None else None
+            write(render_dashboard(history, report))
+            if once:
+                return 0
+            write("\n[S] Start   [O] Select   [I] Import\n[F] Finish  [D] Delete   [R] Refresh\n[N] Local review reminder   [Q] Quit")
+            action = read("Action: ").strip().lower()
+            if action == "q":
+                return 0
+            if action == "r":
+                continue
+            if action == "s":
+                selected = store.start()
+                write("Session started.")
+            elif action == "o":
+                if not history:
+                    write("No saved sessions.")
+                    continue
+                choice = read("Session number: ").strip()
+                if not choice.isascii() or not choice.isdecimal() or len(choice) > 3 or not 1 <= int(choice) <= len(history):
+                    write("Invalid session number.")
+                    continue
+                selected = history[int(choice) - 1]["id"]
+            elif action in {"i", "f", "d", "n"}:
+                if selected is None:
+                    write("Select a session first.")
+                    continue
+                if action == "i":
+                    if report["session"]["closed_at"] is not None:
+                        write("Session is closed.")
+                        continue
+                    path = read("Aggregate JSON file (empty to cancel): ").strip()
+                    if path:
+                        number = store.add(selected, load_feasibility(str(Path(path).expanduser())))
+                        write(f"Imported snapshot {number}.")
+                elif action == "f":
+                    store.finish(selected)
+                    write("Session closed.")
+                elif action == "d":
+                    if read("Type DELETE to remove this local session: ").strip() == "DELETE":
+                        store.delete(selected)
+                        selected = None
+                        write("Session deleted.")
+                    else:
+                        write("Deletion canceled.")
+                elif action == "n":
+                    if not report["analysis"]["notices"]:
+                        write("No data-quality notice to remind you about.")
+                    elif read("Send a generic local Android review reminder? [y/N]: ").strip().lower() == "y":
+                        write(notify())
+                    else:
+                        write("Reminder canceled.")
+            else:
+                write("Unknown action.")
+        except (EOFError, KeyboardInterrupt):
+            write("\nDashboard closed. Saved sessions are unchanged by exit.")
+            return 0
+        except (SessionError, ReportError, OSError, sqlite3.Error) as exc:
+            write(_wrapped(f"Operation failed: {exc}"))
+            if once:
+                return 2
+            # A persistent DB error must not loop automatically.
+            try:
+                if read("Press Enter to retry, or Q to quit: ").strip().lower() == "q":
+                    return 2
+            except (EOFError, KeyboardInterrupt):
+                return 2
