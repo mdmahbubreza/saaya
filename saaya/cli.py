@@ -2,17 +2,21 @@
 
 import argparse
 import json
+import sqlite3
 from typing import Optional, Sequence
 
 from . import __version__
 from .doctor import diagnose
 from .companion import load_report, ReportError
 from .feasibility import load_feasibility
+from .sessions import SessionStore, SessionError, default_db
+from .simulation import SCENARIOS, simulate
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="saaya", description="Android safety awareness research")
     parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("--db", metavar="FILE", help="Session database override (default: private local data directory)")
     commands = parser.add_subparsers(dest="command", required=True)
     doctor = commands.add_parser("doctor", help="Check local prerequisites without collecting sensor data")
     doctor.add_argument("--json", action="store_true", help="Print machine-readable diagnostics")
@@ -20,7 +24,55 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     test = commands.add_parser("feasibility", help="Read an aggregate-only sensor test report")
     test.add_argument("file", help="JSON exported by the Android companion")
     test.add_argument("--json", action="store_true", help="Print validated report")
+    session = commands.add_parser("session", help="Manage explicitly saved aggregate sessions")
+    ops = session.add_subparsers(dest="operation", required=True)
+    ops.add_parser("start")
+    add = ops.add_parser("add")
+    add.add_argument("id")
+    add.add_argument("file")
+    finish = ops.add_parser("finish")
+    finish.add_argument("id")
+    delete = ops.add_parser("delete")
+    delete.add_argument("id")
+    delete.add_argument("--yes", action="store_true", help="Confirm local session deletion")
+    purge = ops.add_parser("purge-expired")
+    purge.add_argument("--yes", action="store_true", help="Delete closed sessions at least 30 days old")
+    commands.add_parser("history", help="List saved sessions")
+    report_parser = commands.add_parser("report", help="Summarize one saved session")
+    report_parser.add_argument("id")
+    sim = commands.add_parser("simulate", help="Run a synthetic scenario without saving data")
+    sim.add_argument("--scenario", choices=SCENARIOS, default="mixed")
     args = parser.parse_args(argv)
+    if args.command == "simulate":
+        print(json.dumps(simulate(args.scenario), indent=2))
+        return 0
+    if args.command in {"session", "history", "report"}:
+        store = SessionStore(args.db or default_db())
+        try:
+            if args.command == "history":
+                result = store.history()
+            elif args.command == "report":
+                result = store.report(args.id)
+            elif args.operation == "start":
+                result = {"session_id": store.start()}
+            elif args.operation == "add":
+                result = {"snapshot": store.add(args.id, load_feasibility(args.file))}
+            elif args.operation == "finish":
+                store.finish(args.id)
+                result = {"closed": True}
+            elif args.operation == "delete":
+                if not args.yes:
+                    parser.error("Deletion requires --yes")
+                store.delete(args.id)
+                result = {"deleted": True}
+            else:
+                if not args.yes:
+                    parser.error("Purging requires --yes")
+                result = {"deleted_sessions": store.purge_expired()}
+        except (SessionError, ReportError, OSError, sqlite3.Error) as exc:
+            parser.error(str(exc))
+        print(json.dumps(result, indent=2))
+        return 0
     if args.command == "feasibility":
         try:
             result = load_feasibility(args.file)

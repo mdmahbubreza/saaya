@@ -74,3 +74,36 @@ python -m saaya feasibility ~/storage/downloads/saaya-feasibility.json
 ```
 
 The Python importer rejects unexpected fields, invalid status/count pairs, oversized files, duplicate fields and identifier-bearing additions. No report is automatically saved or uploaded. This remains source-only until the APK builds and controlled handset tests pass.
+
+## Phase 3: local session summaries (CLI 0.4.0)
+
+Try the synthetic scenarios without a phone or a database:
+
+```sh
+python -m saaya simulate --scenario mixed
+python -m saaya simulate --scenario stale
+```
+
+To explicitly store your own aggregate feasibility reports:
+
+```sh
+python -m saaya session start
+# Copy the session_id printed by the command
+python -m saaya session add SESSION_ID ~/storage/downloads/saaya-feasibility.json
+python -m saaya session finish SESSION_ID
+python -m saaya history
+python -m saaya report SESSION_ID
+```
+
+The CLI stores only schema-validated aggregate snapshots, their import order and local session management timestamps. Import time is not the radio observation time. Results may overlap or repeat; a report does not authenticate its source. The default SQLite file is `~/.local/share/saaya/sessions.sqlite3` (or under `XDG_DATA_HOME`). It is created with owner-only file permissions on supported filesystems; it is not encrypted independently from Android's storage protections. Do not use public/shared storage for the database.
+
+Manage retention explicitly:
+
+```sh
+python -m saaya session delete SESSION_ID --yes
+python -m saaya session purge-expired --yes
+```
+
+Purge removes closed sessions at least 30 days after closure. No automatic purge occurs; 100 sessions and 50 snapshots per session are enforced. Deletion removes records in SQLite; filesystem remnants, separate exports or backups are not guaranteed to be erased. Synthetic scenarios never write to session storage.
+
+Reports provide counts, completion status and freshness limitations; no person identification, proximity inference, following determination or safety score. See [session design](docs/SESSIONS.md).

@@ -23,6 +23,11 @@ def load_feasibility(path: str) -> dict:
     except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ReportError("Cannot read valid feasibility JSON") from exc
 
+    return validate_feasibility(data)
+
+
+def validate_feasibility(data) -> dict:
+    """Validate both imported and internally generated aggregate reports."""
     if not isinstance(data, dict) or data.keys() != {"schema_version", "mode", "identifiers_retained", "wifi", "ble"}:
         raise ReportError("Unexpected feasibility fields")
     if type(data["schema_version"]) is not int or data["schema_version"] != 1 or data["mode"] != "aggregate_sensor_feasibility" or data["identifiers_retained"] is not False:
