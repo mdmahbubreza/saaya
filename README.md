@@ -43,13 +43,13 @@ See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), and [Andro
 
 ## Privacy and safety
 
-No network access, account, root, external sensors, location collection, wireless observation collection or background scanning is required by this milestone. Future work must use bounded, user-initiated operations, communicate limitations and avoid persistent identifiers or identifying individuals. Android's built-in unwanted-tracker protections should remain enabled.
+No network access, account, root, external sensors, location collection or background scanning is required. Optional foreground tests count cached Wi-Fi results and BLE advertisement events without retaining identifiers. Future work must use bounded, user-initiated operations, communicate limitations and avoid persistent identifiers or identifying individuals. Android's built-in unwanted-tracker protections should remain enabled.
 
 References: [Kismet](https://github.com/kismetwireless/kismet), [Chasing Your Tail NG](https://github.com/ArgeliusLabs/Chasing-Your-Tail-NG), [Termux:API](https://github.com/termux/termux-api). No upstream code is incorporated at this stage.
 
 ## Phase 1b: Android companion (source implemented; APK build pending)
 
-The companion has only a small Android setup screen. It reports declared hardware features and current permission states; it intentionally requests no dangerous permissions, performs no scans, and collects no locations or device identifiers. Export its JSON using the Android file picker and choose an on-device folder (e.g. Downloads). Termux reads the exported file only when you supply it explicitly:
+The companion has only a small Android setup screen. Its capability report does not scan or collect locations or device identifiers. Optional explicit sensor tests may request Android runtime permissions. Export its JSON using the Android file picker and choose an on-device folder (e.g. Downloads). Termux reads the exported file only when you supply it explicitly:
 
 ```sh
 termux-setup-storage
@@ -57,3 +57,20 @@ python -m saaya doctor --companion-report ~/storage/downloads/saaya-capabilities
 ```
 
 Grant shared-storage access to Termux only if you choose this file-transfer method. The report is a manually imported, unverified snapshot, not a live bridge. See [Android build guide](android/README.md).
+
+## Phase 2: bounded sensor feasibility checks (0.3.0)
+
+The Android setup screen offers two user-initiated tests:
+
+- Cached Wi-Fi: reports the count of access-point results and how many are at most 60 seconds old. No new Wi-Fi scan is triggered.
+- BLE: counts advertisement callbacks for up to 10 seconds in the foreground. Leaving the screen cancels the test. The reported count is not a count of distinct devices.
+
+The native code does not read addresses, device names, advertised contents, location coordinates or signal fingerprints. Neither test proves or disproves following.
+
+Export the aggregate report to Downloads and run:
+
+```sh
+python -m saaya feasibility ~/storage/downloads/saaya-feasibility.json
+```
+
+The Python importer rejects unexpected fields, invalid status/count pairs, oversized files, duplicate fields and identifier-bearing additions. No report is automatically saved or uploaded. This remains source-only until the APK builds and controlled handset tests pass.

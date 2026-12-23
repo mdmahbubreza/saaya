@@ -2,12 +2,12 @@
 
 ## Constraints
 
-Single stock Android phone; Termux CLI; no root, external radios, cloud or account required by the runtime. Android permission restrictions and radio hardware limitations apply. The tool cannot prove or disprove physical following.
+Single stock Android phone; Termux CLI; no root, external radios, cloud or account required by the runtime. Android permission restrictions and radio hardware limitations apply. The tool cannot prove or disprove physical following. Aggregate feasibility counts do not link observations to individuals.
 
 ## Layers
 
 - Python CLI: command parsing, prerequisites and user-visible limitations.
-- Kotlin companion: minimal Android setup screen for declared feature and permission checks. Exports a capability-only JSON report with an explicit document picker. No collection or live scanning.
+- Kotlin companion: minimal Android setup screen for declared feature and permission checks. Exports a capability-only JSON report with an explicit document picker. Optional explicitly initiated tests report aggregate cached Wi-Fi access-point and bounded foreground BLE event counts. No identifiers or location coordinates are retained.
 - Planned local IPC: versioned, minimal messages; caller authentication and explicit authorization required before any data exchange. No public network endpoint.
 - Future local session storage: user-owned session summaries, short retention, deletion, no third-party device dossiers.
 - Future terminal UI: data freshness, sensor limitations and explanations rather than unsupported person-location or danger claims.

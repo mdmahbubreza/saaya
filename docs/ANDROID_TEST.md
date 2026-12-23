@@ -12,3 +12,7 @@ Record pass/fail and any setup error. The host-side tests use mocks and do not v
 ## Phase 1b
 
 Follow the [Android build and handset checklist](../android/README.md). Verify that the companion requests no dangerous permissions, reports declared features, exports only the allowed JSON fields and imports successfully. Test canceled export and malformed files.
+
+## Phase 2
+
+Run the controlled sensor test checklist in the [Android guide](../android/README.md). Verify permissions are only requested after a test is selected and canceling or pausing returns no BLE count. Import the aggregate report in Termux. Validate with consenting participants; counts are not evidence of following.

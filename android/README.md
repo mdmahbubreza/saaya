@@ -1,6 +1,6 @@
-# Saaya Sensor Setup (0.2.0)
+# Saaya Sensor Setup (0.3.0)
 
-A minimal source-only Android companion for Phase 1b. It has no background service, no network permission, no scan implementation, and no dangerous permissions. The setup screen displays feature flags and permission status; a user explicitly exports the JSON to a local file through the Android document picker. The exported report contains only schema version, Android API level, a fixed mode, a false collection flag, four hardware booleans and four permission states.
+A minimal source-only Android companion for Phases 1b and 2. It has no background service or Internet permission. Optional runtime permissions are requested only when the user chooses a sensor test. The setup screen displays feature flags and permission status; a user explicitly exports the JSON to a local file through the Android document picker. The exported report contains only schema version, Android API level, a fixed mode, a false collection flag, four hardware booleans and four permission states.
 
 ## Build
 
@@ -16,6 +16,14 @@ The source does not include a Gradle Wrapper binary. If the private repository's
 
 ## Handset test
 
-Install a built debug APK through Android's normal installer. Open Saaya Sensor Setup, confirm the screen states that it does not collect sensor data, then choose Export local JSON and save it in Downloads. Do not choose a cloud provider if you want the file to stay local. Run the command in the root README from Termux. The report is a capability snapshot, not proof of live sensor access, and not authenticated as originating from a handset.
+Install a built debug APK through Android's normal installer. Open Saaya Sensor Setup, confirm the screen describes aggregate-only optional tests, then choose Export local JSON and save it in Downloads. Do not choose a cloud provider if you want the file to stay local. Run the command in the root README from Termux. The report is a capability snapshot, not proof of live sensor access, and not authenticated as originating from a handset.
 
-No actual device capability or APK behavior has been validated in the current development environment. Hardware features may be declared even when disabled or inaccessible. Permission states are typically not_granted because the diagnostic APK intentionally does not declare dangerous permissions. Live authenticated IPC and actual sensor permissions are deferred to a later phase.
+No actual device capability or APK behavior has been validated in the current development environment. Hardware features may be declared even when disabled or inaccessible. Permission states depend on explicit user approval. Wi-Fi tests may require precise-location permission even though no coordinates are read. BLE tests request Nearby Devices on Android 12+ or location permission on earlier versions. Live authenticated IPC and actual sensor permissions are deferred to a later phase.
+
+## Controlled sensor test
+
+Keep the screen visible, enable Wi-Fi/Bluetooth using Android's own settings, and select a test. If a permission prompt appears, grant it only if comfortable and tap the test again. No radios are enabled programmatically. Modern BLE scanning declares neverForLocation; this can filter some advertisements. Wi-Fi reads cached results; an empty or stale cache does not indicate radio absence. BLE runs at most 10 seconds, can be canceled, and is canceled whenever the activity pauses. No result is exported while a BLE test is running.
+
+Save the aggregate JSON using the local document picker, then import it with `python -m saaya feasibility FILE`. The importer does not authenticate the file or determine device identity or intent. Empty results do not establish safety.
+
+Test denied permissions, disabled radios, screen dismissal/cancel, empty or stale Wi-Fi cache, ten-second BLE completion and export/import. Conduct tests with consenting participants in controlled settings. Do not use the test to confront anyone.

@@ -3,6 +3,8 @@ package com.saaya.companion
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.os.Build
+import android.content.pm.PackageManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -18,6 +20,11 @@ class MainActivity : Activity() {
 
     private lateinit var preview: TextView
     private var pendingReport: String? = null
+    private lateinit var feasibility: SensorFeasibility
+    private lateinit var sensorPreview: TextView
+    private lateinit var wifiButton: Button
+    private lateinit var bleButton: Button
+    private lateinit var exportTestButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,7 +39,7 @@ class MainActivity : Activity() {
             textSize = 24f
         })
         layout.addView(TextView(this).apply {
-            text = "Checks declared hardware features and permission status only. No scans, device identifiers, locations, or network requests. Sensor access is not verified."
+            text = "Capability report and optional one-time sensor tests. Aggregate counts only; no identifiers, GPS coordinates, network requests or background scanning. Counts do not establish safety."
         })
         preview = TextView(this).apply {
             textSize = 14f
@@ -44,23 +51,79 @@ class MainActivity : Activity() {
         })
         layout.addView(Button(this).apply {
             text = "Export local JSON"
-            setOnClickListener { export() }
+            setOnClickListener { export(CapabilityReport.create(this@MainActivity).toString(2), "saaya-capabilities.json") }
         })
         layout.addView(preview)
+        sensorPreview = TextView(this)
+        feasibility = SensorFeasibility(this) { refreshSensor() }
+        wifiButton = Button(this).apply {
+            text = "Test cached Wi-Fi results"
+            setOnClickListener {
+                if (ensurePermissions(arrayOf("android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"),
+                        "android.permission.ACCESS_FINE_LOCATION")) feasibility.readWifiCache()
+            }
+        }
+        bleButton = Button(this).apply {
+            text = "Test BLE (10 seconds)"
+            setOnClickListener {
+                val required = if (Build.VERSION.SDK_INT >= 31) "android.permission.BLUETOOTH_SCAN"
+                    else "android.permission.ACCESS_FINE_LOCATION"
+                val permissions = if (Build.VERSION.SDK_INT >= 31) arrayOf(required)
+                    else arrayOf("android.permission.ACCESS_COARSE_LOCATION", required)
+                if (ensurePermissions(permissions, required)) feasibility.startBle()
+            }
+        }
+        exportTestButton = Button(this).apply {
+            text = "Export aggregate test results"
+            setOnClickListener { export(feasibility.report().toString(2), "saaya-feasibility.json") }
+        }
+        layout.addView(wifiButton)
+        layout.addView(bleButton)
+        layout.addView(Button(this).apply {
+            text = "Cancel BLE test"
+            setOnClickListener { feasibility.cancel() }
+        })
+        layout.addView(exportTestButton)
+        layout.addView(sensorPreview)
         setContentView(ScrollView(this).apply { addView(layout) })
         refresh()
+        refreshSensor()
     }
 
     private fun refresh() {
         preview.text = CapabilityReport.create(this).toString(2)
     }
 
-    private fun export() {
-        pendingReport = CapabilityReport.create(this).toString(2)
+    private fun ensurePermissions(permissions: Array<String>, required: String): Boolean {
+        if (checkSelfPermission(required) == PackageManager.PERMISSION_GRANTED) return true
+        requestPermissions(permissions, 702)
+        Toast.makeText(this, "After granting permission, tap the test again.", Toast.LENGTH_LONG).show()
+        return false
+    }
+
+    private fun refreshSensor() {
+        sensorPreview.text = feasibility.report().toString(2)
+        wifiButton.isEnabled = !feasibility.running
+        bleButton.isEnabled = !feasibility.running
+        exportTestButton.isEnabled = !feasibility.running
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::preview.isInitialized) refresh()
+    }
+
+    override fun onPause() {
+        if (::feasibility.isInitialized) feasibility.cancel()
+        super.onPause()
+    }
+
+    private fun export(report: String, filename: String) {
+        pendingReport = report
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
-            putExtra(Intent.EXTRA_TITLE, "saaya-capabilities.json")
+            putExtra(Intent.EXTRA_TITLE, filename)
         }
         try {
             startActivityForResult(intent, EXPORT_REQUEST)

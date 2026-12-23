@@ -7,6 +7,7 @@ from typing import Optional, Sequence
 from . import __version__
 from .doctor import diagnose
 from .companion import load_report, ReportError
+from .feasibility import load_feasibility
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -16,7 +17,29 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     doctor = commands.add_parser("doctor", help="Check local prerequisites without collecting sensor data")
     doctor.add_argument("--json", action="store_true", help="Print machine-readable diagnostics")
     doctor.add_argument("--companion-report", metavar="FILE", help="Read a user-exported capability report")
+    test = commands.add_parser("feasibility", help="Read an aggregate-only sensor test report")
+    test.add_argument("file", help="JSON exported by the Android companion")
+    test.add_argument("--json", action="store_true", help="Print validated report")
     args = parser.parse_args(argv)
+    if args.command == "feasibility":
+        try:
+            result = load_feasibility(args.file)
+        except ReportError as exc:
+            parser.error(str(exc))
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            print("Saaya | Aggregate sensor feasibility (unverified snapshot)")
+            wifi, ble = result["wifi"], result["ble"]
+            print("Wi-Fi:", wifi["status"])
+            if wifi["status"] == "completed":
+                print("Cached access-point results:", wifi["cached_access_points"])
+                print("Results at most 60 seconds old:", wifi["fresh_access_points"])
+            print("BLE:", ble["status"])
+            if ble["status"] == "completed":
+                print("Advertisement events in 10 seconds:", ble["advertisement_events"])
+            print("Events are not distinct devices; no count establishes safety or following.")
+        return 0
     if args.command == "doctor":
         report = diagnose()
         if args.companion_report:

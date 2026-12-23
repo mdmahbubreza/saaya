@@ -5,7 +5,7 @@
 | 0 | Repository, architecture, privacy and feasibility boundaries | Implemented |
 | 1a | Dependency-free Python CLI and prerequisite checks | Implemented; Android verification pending |
 | 1b | Android-native Kotlin capability and permission report export/import (live IPC deferred) | Source implemented; APK and handset validation pending |
-| 2 | Controlled, user-initiated environmental awareness tests | Planned |
+| 2 | Controlled, user-initiated aggregate sensor feasibility tests | Source implemented; APK and handset validation pending |
 | 3 | Privacy-preserving local session summaries and synthetic tests | Planned |
 | 4 | Terminal safety UX and notifications | Planned |
 | 5 | User-owned journey context and reports | Planned |
