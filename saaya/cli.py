@@ -13,6 +13,8 @@ from .feasibility import load_feasibility
 from .sessions import SessionStore, SessionError, default_db
 from .simulation import SCENARIOS, simulate
 from .dashboard import render_demo, run_dashboard
+from .journey import MODES, JourneyError, gps_quality
+from .export import write_export
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -49,7 +51,52 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     mode.add_argument("--once", action="store_true", help="Print a read-only view and exit")
     mode.add_argument("--demo", choices=SCENARIOS, help="Show a synthetic preview without using storage")
     dashboard.add_argument("--session", metavar="ID", help="Select an existing session")
+    journey = commands.add_parser("journey", help="Optional self-reported journey context")
+    journey_ops = journey.add_subparsers(dest="journey_action", required=True)
+    set_context = journey_ops.add_parser("set")
+    set_context.add_argument("id")
+    set_context.add_argument("--mode", choices=MODES, required=True)
+    set_context.add_argument("--duration-minutes", type=int)
+    set_context.add_argument("--distance-m", type=int)
+    show_context = journey_ops.add_parser("show")
+    show_context.add_argument("id")
+    clear_context = journey_ops.add_parser("clear")
+    clear_context.add_argument("id")
+    clear_context.add_argument("--yes", action="store_true")
+    gps = journey_ops.add_parser("gps-check", help="Check own-device GPS accuracy estimate (no coordinates shown or saved)")
+    gps.add_argument("--yes", action="store_true", help="Explicitly consent to one own-device GPS query")
+    export = commands.add_parser("export", help="Write a local session summary without overwriting files")
+    export.add_argument("id")
+    export.add_argument("file")
+    export.add_argument("--format", choices=("json", "csv"), required=True)
+    export.add_argument("--include-bookkeeping", action="store_true", help="Include session ID and local management timestamps")
     args = parser.parse_args(argv)
+    if args.command == "journey" and args.journey_action == "gps-check":
+        if not args.yes:
+            parser.error("Own-device GPS query requires --yes; no coordinates are retained.")
+        print(json.dumps(gps_quality(), indent=2))
+        return 0
+    if args.command in {"journey", "export"}:
+        store = SessionStore(args.db or default_db())
+        try:
+            if args.command == "export":
+                path = write_export(args.file, store.report(args.id), args.format,
+                                    include_bookkeeping=args.include_bookkeeping)
+                result = {"exported": str(path), "format": args.format,
+                          "bookkeeping_included": args.include_bookkeeping}
+            elif args.journey_action == "set":
+                result = store.set_journey(args.id, args.mode, args.duration_minutes, args.distance_m)
+            elif args.journey_action == "show":
+                result = store.journey(args.id)
+            else:
+                if not args.yes:
+                    parser.error("Clearing journey context requires --yes")
+                store.clear_journey(args.id)
+                result = {"cleared": True}
+        except (JourneyError, SessionError, ReportError, OSError, sqlite3.Error) as exc:
+            parser.error(str(exc))
+        print(json.dumps(result, indent=2))
+        return 0
     if args.command == "dashboard":
         if args.demo:
             if args.session:

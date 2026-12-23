@@ -8,7 +8,7 @@
 | 2 | Controlled, user-initiated aggregate sensor feasibility tests | Source implemented; APK and handset validation pending |
 | 3 | Privacy-preserving local session summaries and synthetic tests | Implemented; host tests passed |
 | 4 | Terminal safety UX and notifications | Implemented; host tests passed, Android delivery pending |
-| 5 | User-owned journey context and reports | Planned |
+| 5 | User-owned journey context and reports | Implemented; host tests passed, GPS handset check pending |
 | 6 | Consenting-participant validation, battery and nuisance-alert measurements | Planned |
 | 7 | Packaging and release after review | Planned |
 

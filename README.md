@@ -43,7 +43,7 @@ See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), and [Andro
 
 ## Privacy and safety
 
-No network access, account, root, external sensors, location collection or background scanning is required. Optional foreground tests count cached Wi-Fi results and BLE advertisement events without retaining identifiers. Future work must use bounded, user-initiated operations, communicate limitations and avoid persistent identifiers or identifying individuals. Android's built-in unwanted-tracker protections should remain enabled.
+No network access, account, root, external sensors or background scanning is required. An optional one-shot own-device GPS quality check accesses a location response only after explicit consent; coordinates are not displayed or retained by Saaya. Optional foreground tests count cached Wi-Fi results and BLE advertisement events without retaining identifiers. Future work must use bounded, user-initiated operations, communicate limitations and avoid persistent identifiers or identifying individuals. Android's built-in unwanted-tracker protections should remain enabled.
 
 References: [Kismet](https://github.com/kismetwireless/kismet), [Chasing Your Tail NG](https://github.com/ArgeliusLabs/Chasing-Your-Tail-NG), [Termux:API](https://github.com/termux/termux-api). No upstream code is incorporated at this stage.
 
@@ -121,4 +121,33 @@ The dashboard is a dependency-free, line-oriented terminal interface. It runs in
 
 Data-quality notices distinguish missing results, empty/stale caches and possible duplicate imports. If notices exist, **N** offers an optional, confirmed Android notification containing only a generic review reminder via Termux:API, with no identifiers, counts or session details. It is not an emergency alert. A successful helper exit does not verify OS notification delivery.
 
-The Python CLI is 0.5.0; the optional Android companion remains 0.3.0. Android APK compilation and handset validation are still pending. See [dashboard guide](docs/DASHBOARD.md).
+The Phase 4 Python CLI was 0.5.0; the optional Android companion remains 0.3.0. Android APK compilation and handset validation are still pending. See [dashboard guide](docs/DASHBOARD.md).
+
+## Phase 5: journey context and report exports (CLI 0.6.0)
+
+Optionally attach your own estimated travel mode, duration and distance to a session. These are self-reported, not GPS measurements, and are never aligned with radio observations.
+
+```sh
+python -m saaya journey set SESSION_ID --mode walking --duration-minutes 20 --distance-m 1200
+python -m saaya journey show SESSION_ID
+python -m saaya journey clear SESSION_ID --yes
+```
+
+The set command replaces the previous context (omitted values become unknown). The dashboard and report show it separately from observation analysis. No addresses, routes or third-party device positions are accepted.
+
+Optional own-device GPS quality check (requires the Termux:API add-on and Android location permission):
+
+```sh
+python -m saaya journey gps-check --yes
+```
+
+The one-shot GPS request is subject to a 30-second helper timeout. Saaya returns only a coarse accuracy band or a failure status; no coordinates, raw output or GPS result is saved. The Android system or helper may handle location internally. This is not a location-sharing or route-tracking feature.
+
+Export local summaries as new files:
+
+```sh
+python -m saaya export SESSION_ID summary.json --format json
+python -m saaya export SESSION_ID summary.csv --format csv
+```
+
+Exports omit session IDs and timestamps by default. Explicitly add `--include-bookkeeping` if you need these local session metadata fields. The exported context and summaries can still reveal information about your own activity; keep exports private unless you choose to share them. Existing files are not overwritten, and exported files are not removed when deleting a session. For details see [journey and report design](docs/JOURNEY.md).

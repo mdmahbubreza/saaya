@@ -1,4 +1,4 @@
-"""Explicit local storage of validated aggregate snapshots. No location or raw device data."""
+"""Explicit local storage of validated aggregate snapshots. No coordinates or raw device data."""
 
 import json
 import os
@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .analysis import summarize
 from .feasibility import validate_feasibility
+from .journey import context
 
 MAX_SESSIONS = 100
 MAX_SNAPSHOTS = 50
@@ -55,6 +56,9 @@ class SessionStore:
                     session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
                     seq INTEGER NOT NULL, imported_at TEXT NOT NULL,
                     payload TEXT NOT NULL, PRIMARY KEY (session_id, seq))""")
+                con.execute("""CREATE TABLE IF NOT EXISTS journey_context (
+                    session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+                    mode TEXT NOT NULL, duration_minutes INTEGER, distance_m INTEGER)""")
                 yield con
                 con.commit()
             except BaseException:
@@ -112,7 +116,33 @@ class SessionStore:
             rows = con.execute("SELECT payload FROM snapshots WHERE session_id = ? ORDER BY seq",
                                (session_id,)).fetchall()
             reports = [validate_feasibility(json.loads(row["payload"])) for row in rows]
-            return {"session": session, "analysis": summarize(reports)}
+            journey = self._journey(con, session_id)
+            return {"session": session, "analysis": summarize(reports), "journey": journey}
+
+    @staticmethod
+    def _journey(con, session_id):
+        row = con.execute("SELECT mode, duration_minutes, distance_m FROM journey_context WHERE session_id = ?", (session_id,)).fetchone()
+        return context(**dict(row)) if row is not None else None
+
+    def journey(self, session_id):
+        with self._connect() as con:
+            self._get(con, session_id)
+            return self._journey(con, session_id)
+
+    def set_journey(self, session_id, mode, duration_minutes=None, distance_m=None):
+        value = context(mode, duration_minutes, distance_m)
+        with self._connect() as con:
+            self._get(con, session_id)
+            con.execute("""INSERT INTO journey_context VALUES (?, ?, ?, ?)
+                ON CONFLICT(session_id) DO UPDATE SET mode=excluded.mode,
+                duration_minutes=excluded.duration_minutes, distance_m=excluded.distance_m""",
+                (session_id, value["mode"], value["duration_minutes"], value["distance_m"]))
+        return value
+
+    def clear_journey(self, session_id):
+        with self._connect() as con:
+            self._get(con, session_id)
+            con.execute("DELETE FROM journey_context WHERE session_id = ?", (session_id,))
 
     def delete(self, session_id):
         with self._connect() as con:

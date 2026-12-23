@@ -66,7 +66,15 @@ def render_dashboard(history, report=None):
     else:
         session = report["session"]
         state = "CLOSED" if session["closed_at"] is not None else "OPEN"
-        lines += ["", f"SELECTED SESSION | {state}", session["id"], render_analysis(report["analysis"])]
+        lines += ["", f"SELECTED SESSION | {state}", session["id"]]
+        journey = report.get("journey")
+        if journey:
+            lines.append("Self-reported journey: " + journey["mode"])
+            if journey["duration_minutes"] is not None:
+                lines.append(f"Duration: {journey['duration_minutes']} min")
+            if journey["distance_m"] is not None:
+                lines.append(f"Distance: {journey['distance_m']} m")
+        lines.append(render_analysis(report["analysis"]))
     return "\n".join(lines)
 
 
