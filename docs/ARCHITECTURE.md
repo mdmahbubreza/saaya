@@ -1,0 +1,24 @@
+# Architecture
+
+## Constraints
+
+Single stock Android phone; Termux CLI; no root, external radios, cloud or account required by the runtime. Android permission restrictions and radio hardware limitations apply. The tool cannot prove or disprove physical following.
+
+## Layers
+
+- Python CLI: command parsing, prerequisites and user-visible limitations.
+- Planned Kotlin companion: Android permission/capability checks and explicitly initiated, bounded safety operations; no graphical dashboard. Initial setup may require Android permission screens.
+- Planned local IPC: versioned, minimal messages; caller authentication and explicit authorization required before any data exchange. No public network endpoint.
+- Future local session storage: user-owned session summaries, short retention, deletion, no third-party device dossiers.
+- Future terminal UI: data freshness, sensor limitations and explanations rather than unsupported person-location or danger claims.
+
+A Kotlin APK is not implemented or built in this milestone. Direct use of Kismet raw capture is not assumed on a stock Android phone.
+
+## Integration boundaries
+
+Standard Android Wi-Fi scans report visible access points, not arbitrary nearby phones. BLE visibility depends on advertising, permissions and OS behavior. Do not correlate changing identifiers, collect private communications, or attempt identity resolution. Direct users to Android's built-in unknown-tracker alerts when relevant.
+
+References:
+- https://developer.android.com/develop/connectivity/wifi/wifi-scan
+- https://developer.android.com/develop/connectivity/bluetooth/ble/find-ble-devices
+- https://support.google.com/android/answer/13658562

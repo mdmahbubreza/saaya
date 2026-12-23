@@ -1,0 +1,10 @@
+# Phase 1a handset test
+
+1. Use a stock Android handset, with Termux from a supported installation source.
+2. Install Python and optionally Termux:API and its matching add-on as described in README.
+3. Run `python -m saaya doctor` from the project directory.
+4. Run `python -m saaya doctor --json`.
+5. Check that your environment is detected and that missing commands are explicitly reported. A command present is not a verified sensor.
+6. Share only the resulting prerequisite report if you want help troubleshooting. It does not read GPS, scan nearby devices or include the device's identifiers.
+
+Record pass/fail and any setup error. The host-side tests use mocks and do not validate physical Android hardware, permissions or battery behavior.
