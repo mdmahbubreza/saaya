@@ -35,7 +35,7 @@
 <a id="quick-start"></a>
 ## 🚀 Clone and run
 
-In Termux, install Git and Python if needed. Use a GitHub account with access to this private repository.
+In Termux, install Git and Python if needed, then run Saaya from the cloned folder.
 
 ```sh
 pkg install git python

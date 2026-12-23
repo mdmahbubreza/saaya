@@ -6,7 +6,7 @@ The CLI accepts saved aggregate reports only. It never starts a radio, sends a n
 
 ## Run on one phone
 
-1. Build the companion using the [manual debug build](https://github.com/mdmahbubreza/saaya/actions/workflows/android-build.yml) on main. Download the APK artifact after a successful run and install it on the test handset. Keep the private repository and exported files local to your account.
+1. Build the companion using the [manual debug build](https://github.com/mdmahbubreza/saaya/actions/workflows/android-build.yml) on main. Download the APK artifact after a successful run and install it on the test handset. Keep exported files private and out of the repository.
 2. In Termux, update your checkout with `git pull --ff-only`. Use `python -m saaya --version` from the project directory to confirm CLI 0.7.0. The companion version for the permission fixes is 0.3.1.
 3. Open Saaya Sensor Setup. Check that no tests run until selected. Export the capability JSON locally. Run both optional tests while the screen stays visible. A permission grant requires a second tap. Save each aggregate report under a new name in Downloads. Run each test afresh for each trial because a file can include an earlier result from the other sensor.
 4. With Termux access to the chosen files, substitute your actual filenames in the commands below. If necessary, use the storage setup described in the README. Start with a single file.
