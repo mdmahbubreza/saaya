@@ -20,4 +20,6 @@ The active target is the Termux terminal. The optional Android companion provide
 
 | 12 | [Foreground sensor context checks](SENSORS.md) | CLI 0.12.0 implemented; BLE report import only, physical handset tests pending |
 
+| 12a | Handset sensor-name compatibility and GPS rejection diagnostics | CLI 0.12.1; handset retest pending |
+
 Gate: do not describe the project as validated following detection until appropriate testing supports its claims; radio recurrence alone is not proof of intent or identity.

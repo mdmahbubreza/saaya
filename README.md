@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Python-3.10%2B-376C85?style=flat-square" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/Storage-SQLite-416963?style=flat-square" alt="Storage · SQLite" />
   <img src="https://img.shields.io/badge/Runtime-Offline-956537?style=flat-square" alt="Offline runtime" />
-  <img src="https://img.shields.io/badge/CLI-0.12.0-293B49?style=flat-square" alt="CLI 0.12.0" />
+  <img src="https://img.shields.io/badge/CLI-0.12.1-293B49?style=flat-square" alt="CLI 0.12.1" />
 </p>
 
 <p align="center">

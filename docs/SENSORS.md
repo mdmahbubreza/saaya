@@ -1,4 +1,4 @@
-# Foreground multi-sensor context (0.12.0)
+# Foreground multi-sensor context (0.12.1)
 
 Saaya's existing timed Wi-Fi repeat checks are unchanged. Sensor context is a separate,
 explicitly initiated operation available from the terminal dashboard and walk menu
@@ -42,7 +42,7 @@ synthetic, requires no sensor permissions and does not save anything.
 |---|---|---|---|
 | Wi-Fi | Existing Termux cache reader | Count of usable recent access points | Cache may be stale, empty or incomplete; not a phone scanner |
 | GPS | Two own-device one-shot GPS requests, separated by five seconds | Coarse accuracy band and displacement estimate | Requires fresh fixes (age <= 5 s), reported accuracy <= 100 m, plausible timing; displacement is not journey/route distance |
-| Motion | Termux sensor list, then 12 linear-acceleration snapshots at approximately 500 ms | Device motion, low motion or inconclusive | Requires a recognised linear acceleration sensor; timestamps not provided, and a cached sensor stream may contain repeated values |
+| Motion | Termux sensor list, then 12 linear-acceleration snapshots at approximately 500 ms | Device motion, low motion or inconclusive | Recognises underscore/hyphen vendor aliases; falls back to a calibrated accelerometer; timestamps not provided, and a cached sensor stream may contain repeated values |
 | Cellular | Termux telephony cell information | Counts of registered/nonregistered records and counts by known radio technology | Records are not necessarily unique towers; freshness and coverage unknown; empty lists are not proof of absence |
 | BLE | Existing optional Android companion, 10-second foreground advertisement count | Imported event count and test status | Standard Termux:API does not expose a BLE scan helper; the imported report is not live or authenticated, and cannot count unique devices |
 
@@ -52,12 +52,14 @@ of reported accuracy estimates plus 5 metres. Otherwise the result is
 failure leaves the first fix's coarse quality as partial data. No speed,
 coordinates, timestamps or route are returned or retained.
 
-Motion requires a complete 12-frame helper response with at least eight usable
+Linear acceleration motion requires a complete 12-frame helper response with at least eight usable
 frames and at least three distinct vectors. Three or more acceleration magnitudes
 at or above 0.5 m/s² give a device-motion observation; all magnitudes up to
 0.2 m/s² give low-motion context; in between is inconclusive. These thresholds
 are experimental and not calibrated for individual handsets. Motion may reflect
 handling, vibration or travel; steady travel can produce low acceleration.
+
+If there is no recognised linear acceleration sensor, the calibrated accelerometer fallback uses variation around the median acceleration magnitude. It never infers stationary or low motion from gravity-inclusive samples. GPS rejection results include fixed reason codes for API errors, provider, accuracy, fix age and timing.
 
 Cellular data may contain location-related identifiers internally. Saaya uses
 only allowlisted radio types and registration flags to count records. It never

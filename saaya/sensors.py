@@ -6,6 +6,8 @@ Only device-motion estimates are combined; unavailable data never means zero.
 import json
 import math
 import os
+import re
+import statistics
 import secrets
 import selectors
 import shutil
@@ -16,6 +18,7 @@ import time
 from . import wifi
 from .companion import ReportError, _unique_fields
 from .feasibility import load_feasibility
+from .journey import gps_error_reason
 
 SENSORS = ("wifi", "gps", "motion", "cellular", "ble")
 MAX_BYTES = 256 * 1024
@@ -27,8 +30,9 @@ LIMITATION = ("Sequential, limited observations only. No result establishes a pe
 
 
 class SensorFailure(Exception):
-    def __init__(self, status):
+    def __init__(self, status, reason=None):
         self.status = status
+        self.reason = reason
 
 
 def capture(command, *args, timeout=10):
@@ -107,14 +111,28 @@ def wifi_context():
 
 
 def _fix(raw):
-    data = decode(raw)
-    if not isinstance(data, dict) or data.get("provider") != "gps":
-        raise SensorFailure("no_usable_data")
+    try:
+        data = json.loads(raw, object_pairs_hook=_unique_fields)
+    except (ValueError, TypeError, RecursionError):
+        raise SensorFailure("invalid_response", "invalid_response") from None
+    if not isinstance(data, dict):
+        raise SensorFailure("invalid_response", "invalid_response")
+    if "API_ERROR" in data or "error" in data:
+        raise SensorFailure("error", gps_error_reason(data))
+    if data.get("provider") != "gps":
+        raise SensorFailure("no_usable_data", "provider_not_gps_or_missing")
     accuracy, age = data.get("accuracy"), data.get("elapsedMs")
     lat, lon = data.get("latitude"), data.get("longitude")
-    if (not number(accuracy, 0.01, 100) or not number(age, 0, 5000)
-            or not number(lat, -90, 90) or not number(lon, -180, 180)):
-        raise SensorFailure("no_usable_data")
+    if not number(accuracy, 0.01, 1_000_000):
+        raise SensorFailure("no_usable_data", "accuracy_missing_or_invalid")
+    if accuracy > 100:
+        raise SensorFailure("no_usable_data", "accuracy_over_100_m")
+    if not number(age, 0, 10**12):
+        raise SensorFailure("no_usable_data", "fix_age_missing_or_invalid")
+    if age > 5000:
+        raise SensorFailure("no_usable_data", "fix_too_old")
+    if not number(lat, -90, 90) or not number(lon, -180, 180):
+        raise SensorFailure("no_usable_data", "coordinates_missing_or_invalid")
     return lat, lon, accuracy, age
 
 
@@ -131,7 +149,7 @@ def gps_context(*, reader=None, sleep=None, clock=None):
     sleep = time.sleep if sleep is None else sleep
     clock = time.monotonic if clock is None else clock
     result = {"source": "own_device_gps", "status": "unavailable", "accuracy_band": None,
-              "movement": "unknown", "displacement_band": None}
+              "movement": "unknown", "displacement_band": None, "reason": None}
     try:
         first = _fix(reader("termux-location", "-p", "gps", "-r", "once", timeout=32))
         t1 = clock() - first[3] / 1000
@@ -140,7 +158,7 @@ def gps_context(*, reader=None, sleep=None, clock=None):
         second = _fix(reader("termux-location", "-p", "gps", "-r", "once", timeout=32))
         t2 = clock() - second[3] / 1000
         if not 1 <= t2 - t1 <= 60:
-            raise SensorFailure("no_usable_data")
+            raise SensorFailure("no_usable_data", "invalid_fix_timing")
         result["accuracy_band"] = "up_to_25_m" if max(first[2], second[2]) <= 25 else "25_to_100_m"
         distance = _distance(first, second)
         # Conservative heuristic; uncertainty radii are not hard error bounds.
@@ -152,6 +170,7 @@ def gps_context(*, reader=None, sleep=None, clock=None):
             result["movement"] = "no_resolved_displacement"
         result["status"] = "estimated"
     except SensorFailure as exc:
+        result["reason"] = exc.reason or exc.status
         if result["status"] == "partial":
             result["second_fix_status"] = exc.status
         else:
@@ -179,6 +198,27 @@ def _frames(raw):
     return frames
 
 
+def _motion_sensor(names):
+    """Prefer linear acceleration, including vendor underscore/hyphen aliases."""
+    candidates = []
+    for name in names:
+        if (not isinstance(name, str) or not 1 <= len(name) <= 160
+                or not all(c.isprintable() for c in name) or "," in name
+                or name.startswith("-")):
+            continue
+        normalized = " ".join(re.split(r"[\s_-]+", name.casefold()))
+        if "uncalibrated" in normalized:
+            continue
+        if re.search(r"\blinear acceleration\b", normalized):
+            candidates.append((0, len(name), name, "device_linear_acceleration"))
+        elif re.search(r"\baccelerometer\b", normalized):
+            candidates.append((1, len(name), name, "device_accelerometer"))
+    if not candidates:
+        return None
+    _, _, name, source = min(candidates)
+    return name, source
+
+
 def motion_context(*, reader=None):
     reader = capture if reader is None else reader
     result = {"source": "device_linear_acceleration", "status": "unavailable",
@@ -187,12 +227,12 @@ def motion_context(*, reader=None):
         listed = decode(reader("termux-sensor", "-l", timeout=5))
         if not isinstance(listed, dict) or not isinstance(listed.get("sensors"), list):
             raise SensorFailure("invalid_response")
-        # Use a recognised linear acceleration sensor only; no gravity subtraction guess.
-        if not any(isinstance(name, str) and "linear acceleration" in name.lower()
-                   for name in listed["sensors"]):
-            raise SensorFailure("unavailable")
+        selected = _motion_sensor(listed["sensors"])
+        if selected is None:
+            raise SensorFailure("unavailable", "no_supported_motion_sensor")
+        sensor_name, result["source"] = selected
         try:
-            raw = reader("termux-sensor", "-s", "linear acceleration", "-d", str(MOTION_DELAY_MS),
+            raw = reader("termux-sensor", "-s", sensor_name, "-d", str(MOTION_DELAY_MS),
                          "-n", str(MOTION_FRAMES), timeout=15)
         except (SensorFailure, KeyboardInterrupt):
             # A timed out Android-side service may outlive its client wrapper.
@@ -212,7 +252,7 @@ def motion_context(*, reader=None):
             if len(frame) != 1:
                 raise SensorFailure("invalid_response")
             name, entry = next(iter(frame.items()))
-            if "linear acceleration" not in name.lower() or not isinstance(entry, dict):
+            if name.casefold() != sensor_name.casefold() or not isinstance(entry, dict):
                 raise SensorFailure("invalid_response")
             values = entry.get("values")
             if not isinstance(values, list) or len(values) != 3 or not all(number(v, -100, 100) for v in values):
@@ -224,16 +264,24 @@ def motion_context(*, reader=None):
         if len(frames) != MOTION_FRAMES or len(vectors) < 8 or len(set(vectors)) < 3:
             raise SensorFailure("no_usable_data")
         magnitudes = [math.hypot(*v) for v in vectors]
-        high = sum(v >= 0.5 for v in magnitudes)
-        if high >= 3:
-            result["movement"] = "motion_observed"
-        elif max(magnitudes) <= 0.2:
-            result["movement"] = "low_motion_observed"
+        if result["source"] == "device_accelerometer":
+            # Gravity-inclusive accelerometer: only report appreciable variation,
+            # never infer stationary from a steady magnitude.
+            center = statistics.median(magnitudes)
+            high = sum(abs(v - center) >= 0.5 for v in magnitudes)
+            result["movement"] = "motion_observed" if high >= 3 else "inconclusive"
         else:
-            result["movement"] = "inconclusive"
+            high = sum(v >= 0.5 for v in magnitudes)
+            if high >= 3:
+                result["movement"] = "motion_observed"
+            elif max(magnitudes) <= 0.2:
+                result["movement"] = "low_motion_observed"
+            else:
+                result["movement"] = "inconclusive"
         result["status"] = "estimated"
     except SensorFailure as exc:
         result["status"] = exc.status
+        result["reason"] = exc.reason or exc.status
     return result
 
 

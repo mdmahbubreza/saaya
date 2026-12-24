@@ -74,13 +74,45 @@ class SensorsTests(unittest.TestCase):
         self.assertEqual(motion_sample([(float("nan"),0,0)]*12)["status"], "invalid_response")
 
     def test_motion_sensor_not_available_and_no_unbounded_scan(self):
-        reader = Mock(return_value='{"sensors":["accelerometer","microphone"]}')
+        reader = Mock(return_value='{"sensors":["gyroscope","microphone"]}')
         result = sensors.motion_context(reader=reader)
         self.assertEqual(result["status"], "unavailable")
         reader.assert_called_once_with("termux-sensor", "-l", timeout=5)
-        reader = Mock(side_effect=['{"sensors":["Linear Acceleration"]}', frames([(i/10,0,0) for i in range(12)])])
+        reader = Mock(side_effect=['{"sensors":["Linear Acceleration Sensor"]}', frames([(i/10,0,0) for i in range(12)])])
         sensors.motion_context(reader=reader)
-        reader.assert_called_with("termux-sensor", "-s", "linear acceleration", "-d", "500", "-n", "12", timeout=15)
+        reader.assert_called_with("termux-sensor", "-s", "Linear Acceleration Sensor", "-d", "500", "-n", "12", timeout=15)
+
+    def test_actual_handset_linear_underscore_name(self):
+        name = "linear_acceleration"
+        raw = "\n".join(json.dumps({name: {"values": [i / 10, 0, 0]}}) for i in range(12))
+        reader = Mock(side_effect=[json.dumps({"sensors": ["icm4x6xx Accelerometer Non-wakeup", name]}), raw])
+        result = sensors.motion_context(reader=reader)
+        self.assertEqual(result["status"], "estimated")
+        self.assertEqual(result["source"], "device_linear_acceleration")
+        reader.assert_called_with("termux-sensor", "-s", name, "-d", "500", "-n", "12", timeout=15)
+
+    def test_accelerometer_fallback_does_not_treat_gravity_as_motion(self):
+        name = "icm4x6xx Accelerometer Non-wakeup"
+        def read(vectors):
+            raw = "\n".join(json.dumps({name: {"values": v}}) for v in vectors)
+            return sensors.motion_context(reader=Mock(side_effect=[json.dumps({"sensors": [name]}), raw]))
+        quiet = read([[0, 0, 9.8 + i / 100] for i in range(12)])
+        self.assertEqual(quiet["source"], "device_accelerometer")
+        self.assertEqual(quiet["movement"], "inconclusive")
+        active = read([[0, 0, 9.8 + i / 4] for i in range(12)])
+        self.assertEqual(active["movement"], "motion_observed")
+
+    def test_gps_specific_reason_codes_no_raw_error(self):
+        for raw, reason in [
+            ('{"API_ERROR":"SecurityException private data"}', "permission_or_security_error"),
+            ('{"API_ERROR":"Failed to get location"}', "no_fix_returned"),
+            (fix(accuracy=120), "accuracy_over_100_m"),
+            (fix(age=6500), "fix_too_old"),
+            ('{"provider":"gps","accuracy":1}', "fix_age_missing_or_invalid"),
+        ]:
+            result = sensors.gps_context(reader=Mock(return_value=raw))
+            self.assertEqual(result["reason"], reason)
+            self.assertNotIn("private data", json.dumps(result))
 
     def test_motion_timeout_attempts_bounded_cleanup(self):
         reader = Mock(side_effect=['{"sensors":["Linear Acceleration"]}', sensors.SensorFailure("timeout"), ""])

@@ -106,6 +106,15 @@ class JourneyTests(unittest.TestCase):
         run = Mock(return_value=Mock(returncode=0, stdout='{"error":"sensitive error"}'))
         self.assertNotIn("sensitive", json.dumps(gps_quality(which=lambda _: "location", run=run)))
 
+    def test_gps_android_error_is_not_mislabeled_quality(self):
+        run = Mock(return_value=Mock(returncode=0, stdout='{"API_ERROR":"Failed to get location"}'))
+        result = gps_quality(which=lambda _: "location", run=run)
+        self.assertEqual(result["status"], "error")
+        self.assertEqual(result["reason"], "no_fix_returned")
+        self.assertNotIn("Failed to get location", json.dumps(result))
+        run.return_value.stdout = '{"provider":"gps","accuracy":null}'
+        self.assertEqual(gps_quality(which=lambda _: "location", run=run)["reason"], "accuracy_missing_or_invalid")
+
     def test_gps_requires_explicit_consent(self):
         with patch("saaya.cli.gps_quality") as check, contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             main(["journey", "gps-check"])
