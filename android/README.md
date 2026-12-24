@@ -1,6 +1,6 @@
 # Saaya Sensor Setup (0.3.1)
 
-> Historical Android prototype notes. For the current terminal-only workflow, see [Clone and run](../README.md#quick-start). No APK is required.
+> Optional companion for the controlled BLE test in [sensor context](../docs/SENSORS.md). No APK is required for the other terminal checks. The companion has no live terminal IPC.
 
 A minimal source-only Android companion for Phases 1b and 2. It has no background service or Internet permission. Optional runtime permissions are requested only when the user chooses a sensor test. The setup screen displays feature flags and permission status; a user explicitly exports the JSON to a local file through the Android document picker. The exported report contains only schema version, Android API level, a fixed mode, a false collection flag, four hardware booleans and four permission states.
 
@@ -26,7 +26,7 @@ No actual device capability or APK behavior has been validated in the current de
 
 Keep the screen visible, enable Wi-Fi/Bluetooth using Android's own settings, and select a test. If a permission prompt appears, grant it only if comfortable and tap the test again. No radios are enabled programmatically. Modern BLE scanning declares neverForLocation; this can filter some advertisements. Wi-Fi reads cached results; an empty or stale cache does not indicate radio absence. BLE runs at most 10 seconds, can be canceled, and is canceled whenever the activity pauses. No result is exported while a BLE test is running.
 
-Save the aggregate JSON using the local document picker, then import it with `python -m saaya feasibility FILE`. The importer does not authenticate the file or determine device identity or intent. Empty results do not establish safety.
+Save the aggregate JSON using the local document picker, then import it with `python -m saaya feasibility FILE` or `python -m saaya sensors --yes --only ble --ble-report FILE`. The importer does not authenticate the file or determine device identity or intent. Empty results do not establish safety.
 
 Test denied permissions, disabled radios, screen dismissal/cancel, empty or stale Wi-Fi cache, ten-second BLE completion and export/import. Conduct tests with consenting participants in controlled settings. Do not use the test to confront anyone.
 

@@ -30,3 +30,5 @@ Reference: https://github.com/termux/termux-api-package/blob/master/scripts/term
 ## Limitations
 
 The dashboard shows self-reported journey details even when no aggregate reports are imported. It is not a live scan panel, radar, device tracker, threat score or guarantee of safety. Completed means test execution was reported, not that sensor coverage is adequate. Host tests simulate menu input and notification helper calls. Android hardware and delivery must be tested on a physical device.
+
+Press **M** for a separate, explicitly confirmed [sensor context check](SENSORS.md). No result is attached to the selected session.

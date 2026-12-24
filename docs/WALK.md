@@ -79,3 +79,7 @@ A confirmed save writes only five counters and normal session bookkeeping. Creat
 5. For a timer check, choose **A** and decline. Confirm no helper ran. Try again, confirm and press Enter after the first read. Verify the timer stops and you can review or discard the walk.
 
 [Android Wi-Fi scan behavior](https://developer.android.com/develop/connectivity/wifi/wifi-scan) · [ScanResult timestamp](https://developer.android.com/reference/android/net/wifi/ScanResult#timestamp) · [Termux Wi-Fi helper](https://github.com/termux/termux-api/blob/master/app/src/main/java/com/termux/api/apis/WifiAPI.java)
+
+## Optional sensor context (M)
+
+Press **M** for an explicit, unsaved [multi-sensor context check](SENSORS.md). It is separate from the timed Wi-Fi loop and does not add a Wi-Fi repeat sample or change the saved five-counter walk summary.

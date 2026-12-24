@@ -23,6 +23,7 @@ from .export import write_export
 from .field import evaluate
 from .walk import run_walk, demo, TRACKERS, HELP
 from .terminal import Console, Theme
+from . import sensors
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -35,6 +36,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     walk_mode = walk.add_mutually_exclusive_group()
     walk_mode.add_argument("--auto", action="store_true", help="Offer timed Wi-Fi checks with a stop control")
     walk_mode.add_argument("--demo", action="store_true", help="Preview a synthetic repeat without sensor access")
+    sensor = commands.add_parser("sensors", help="Run opt-in foreground sensor context checks")
+    sensor.add_argument("--yes", action="store_true", help="Consent to selected local sensor reads")
+    sensor.add_argument("--only", nargs="+", choices=sensors.SENSORS, help="Limit checks to selected sources")
+    sensor.add_argument("--ble-report", metavar="FILE", help="Optional exported aggregate Android BLE report")
+    sensor.add_argument("--demo", action="store_true", help="Use synthetic data only")
+    sensor.add_argument("--json", action="store_true", help="Print aggregate JSON instead of the terminal view")
     commands.add_parser("tracker-help", help="Explain Android unknown tracker alerts")
     commands.add_parser("install", help="Install or update the standalone terminal command")
     remove = commands.add_parser("uninstall", help="Remove the managed command and keep local data")
@@ -103,6 +110,31 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         argv += ["dashboard"]
     args = parser.parse_args(argv)
     ui = Console(theme=Theme.detect(plain=args.plain))
+    if args.command == "sensors":
+        if args.demo:
+            if args.yes or args.only or args.ble_report:
+                parser.error("--demo cannot be combined with live check options")
+            result = sensors.demo()
+        else:
+            if not args.yes:
+                parser.error("Sensor reads require --yes. " + sensors.CONSENT)
+            if args.ble_report and args.only and "ble" not in args.only:
+                parser.error("--ble-report requires BLE to be selected")
+            selected = args.only or sensors.SENSORS
+            if "motion" in selected:
+                print("Stop other Termux sensor sessions before this shared-service check.", file=sys.stderr)
+            try:
+                result = sensors.collect(selected=selected, ble_report=args.ble_report,
+                                         progress=None if args.json else
+                                         lambda name: ui.say("Checking " + name.upper() + "..."))
+            except KeyboardInterrupt:
+                print("Sensor check canceled. Nothing saved.", file=sys.stderr)
+                return 130
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            ui.emit(sensors.render(result, ui.theme))
+        return 0
     if args.command == "tracker-help":
         ui.say(HELP, "warn")
         ui.say(TRACKERS)

@@ -1,6 +1,6 @@
 # Roadmap
 
-The active target is the Termux terminal. Earlier Android prototype work is retained for reference only.
+The active target is the Termux terminal. The optional Android companion provides an aggregate BLE report when explicitly used.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -16,7 +16,8 @@ The active target is the Termux terminal. Earlier Android prototype work is reta
 | 8 | [Foreground check-ins and Wi-Fi cache comparisons](WALK.md) | CLI 0.9.0 implemented. Thresholds experimental |
 | 9 | Readiness diagnostic, private walk history and exports | Host workflow verified. Handset tests pending |
 | 10 | [Opt-in timed Wi-Fi checks](WALK.md#automatic-monitoring) | CLI 0.10.0 host tests passed. Physical Termux check pending |
-
 | 11 | [Responsive terminal styling, live countdown and plain mode](TERMINAL.md#terminal-appearance) | CLI 0.11.0 host tests passed. Physical Termux check pending |
+
+| 12 | [Foreground sensor context checks](SENSORS.md) | CLI 0.12.0 implemented; BLE report import only, physical handset tests pending |
 
 Gate: do not describe the project as validated following detection until appropriate testing supports its claims; radio recurrence alone is not proof of intent or identity.

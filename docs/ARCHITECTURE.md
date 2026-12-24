@@ -12,9 +12,10 @@ Single stock Android phone; Termux CLI; no root, external radios, cloud or accou
 - Strict import of existing aggregate JSON files on request. Importing a document does not verify its origin.
 - Local session storage: explicitly imported aggregate snapshots, bounded SQLite storage, manual expiry/deletion, no third-party device dossiers. See SESSIONS.md.
 - User-owned optional journey context: self-reported mode/duration/distance, one-shot own-device GPS quality diagnostic with no persisted coordinates, and explicit summary export. See JOURNEY.md.
+- [Sensor context](SENSORS.md): bounded, opt-in GPS, linear acceleration, cellular and Wi-Fi context reads; optional aggregate BLE import. Sequential observations remain in memory; only own-device motion cues are combined.
 - Terminal UI: interactive local summary dashboard, data freshness, sensor limitations, explicit generic review reminders rather than unsupported person-location or danger claims. See DASHBOARD.md.
 
-The earlier Kotlin prototype is retained as historical source. The terminal build excludes it. No Saaya Android build is involved. Optional Termux:API commands communicate with their own Android service.
+The Kotlin companion is optional for a controlled BLE advertisement test and JSON export. The terminal build excludes it. Other sensor checks require no custom Android build. Optional Termux:API commands communicate with their own Android service.
 
 ## Integration boundaries
 

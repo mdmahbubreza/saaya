@@ -3,7 +3,7 @@
 import sqlite3
 from pathlib import Path
 
-from . import __version__
+from . import __version__, sensors
 from .companion import ReportError
 from .journey import JourneyError, MODES, MAX_DURATION_MIN, MAX_DISTANCE_M
 from .export import write_export
@@ -98,6 +98,7 @@ def render_demo(scenario, theme=None):
 
 DASHBOARD_MENU = (
     ("W", "Walk"), ("T", "Tracker help"),
+    ("M", "Sensor context"),
     ("S", "Start session"), ("O", "Select session"),
     ("J", "Journey"), ("E", "Export report"),
     ("I", "Import report"), ("F", "Finish session"),
@@ -183,6 +184,8 @@ def run_dashboard(store, *, selected=None, once=False, read=None, write=None, no
                 continue
             if action == "w":
                 selected = run_walk(store, console=ui) or selected
+            elif action == "m":
+                sensors.interactive(ui)
             elif action == "t":
                 write(TRACKERS)
             elif action == "s":

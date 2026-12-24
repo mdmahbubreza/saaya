@@ -18,6 +18,8 @@ class Check:
 COMMANDS = (
     ("wifi", "termux-wifi-scaninfo", "Wi-Fi cache for walk mode"),
     ("location", "termux-location", "Own-location interface"),
+    ("motion", "termux-sensor", "Short linear acceleration sample"),
+    ("cellular", "termux-telephony-cellinfo", "Aggregate cellular context"),
     ("notification", "termux-notification", "Notification interface"),
     ("vibration", "termux-vibrate", "Vibration command (unused by Saaya)"),
 )
@@ -61,7 +63,7 @@ def diagnose(
         checks.append(Check(name, "command_present" if present else "command_missing",
                             f"Optional {label}. Permissions unverified."))
     checks.append(Check("ble_bridge", "report_import_only",
-                        "Saved reports only. This terminal does not scan for BLE devices."))
+                        "Optional Android companion aggregate report via sensors --ble-report. No terminal BLE scanning."))
     return {
         "schema_version": 1,
         "mode": "prerequisite_check",

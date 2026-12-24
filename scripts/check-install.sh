@@ -13,6 +13,8 @@ env/bin/python -m pip install --no-index --no-deps ./saaya-*.whl
 cli=env/bin/saaya
 "$cli" --version
 "$cli" doctor --json > doctor.json
+"$cli" sensors --demo --json > sensors.json
+"$cli" sensors --demo > sensors.txt
 "$cli" dashboard --demo mixed > preview.txt
 "$cli" walk --demo > walk.txt
 "$cli" --plain walk --demo > plain-walk.txt
@@ -49,6 +51,9 @@ for name in ("preview.txt", "walk.txt", "doctor.json"):
     assert b"\x1b" not in Path(name).read_bytes()
 assert "Unknown tracker alerts" in Path("tracker.txt").read_text()
 assert read("doctor")["sensor_data_collected"] is False
+assert read("sensors")["mode"] == "synthetic_demo"
+assert read("sensors")["stored"] is False
+assert "SYNTHETIC SENSOR DEMO" in Path("sensors.txt").read_text()
 assert read("assessment")["both_tests_completed"] == 0
 assert read("assessment")["ble_statuses"] == {"canceled": 1}
 assert read("summary")["analysis"]["snapshot_count"] == 1

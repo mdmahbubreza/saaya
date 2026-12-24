@@ -102,11 +102,11 @@ class Theme:
         return "[" + "#" * filled + "." * (width - filled) + "]"
 
     def status(self, name, state, detail):
-        if state in ("available", "detected", "command_present", "ready", "completed", "granted"):
+        if state in ("available", "detected", "command_present", "ready", "completed", "granted", "observed"):
             role = "ok"
-        elif state in ("unavailable", "unsupported", "error", "permission_denied"):
+        elif state in ("unavailable", "unsupported", "error", "permission_denied", "invalid_response", "invalid_report", "timeout"):
             role = "error"
-        elif state in ("sparse", "unknown", "not_detected", "not_granted", "not_run", "report_import_only", "command_missing"):
+        elif state in ("sparse", "unknown", "not_detected", "not_granted", "not_run", "report_import_only", "command_missing", "requires_companion", "no_usable_data", "partial", "imported", "estimated", "canceled"):
             role = "warn"
         else:
             role = "muted"

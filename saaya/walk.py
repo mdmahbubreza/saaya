@@ -7,7 +7,7 @@ import sys
 import sqlite3
 import time
 
-from . import wifi
+from . import wifi, sensors
 from .companion import ReportError
 from .terminal import Console, Theme, result_role
 
@@ -196,6 +196,7 @@ WALK_MENU = (
     ("A", "Auto monitoring"), ("W", "Wi-Fi stop"),
     ("C", "Check in"), ("!", "Mark concern"),
     ("R", "Review"), ("T", "Tracker help"),
+    ("M", "Sensor context"),
     ("S", "Save and end"), ("Q", "Discard"),
 )
 
@@ -226,6 +227,8 @@ def run_walk(store, *, read=None, write=None, reader=None, clock=_clock,
                 return None
             if action == "t":
                 write(TRACKERS)
+            elif action == "m":
+                sensors.interactive(ui)
             elif action == "r":
                 ui.emit(render_summary(walk.summary, theme=ui.theme))
             elif action == "s":

@@ -5,7 +5,7 @@
 <h1 align="center">Saaya</h1>
 
 <p align="center">
-  <strong>Private walk check-ins and Wi-Fi repeat checks in Termux</strong><br/>
+  <strong>Private walk check-ins and multi-sensor context in Termux</strong><br/>
   <em>Safar tumhara, saaya tumhara.</em>
 </p>
 
@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Python-3.10%2B-376C85?style=flat-square" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/Storage-SQLite-416963?style=flat-square" alt="Storage · SQLite" />
   <img src="https://img.shields.io/badge/Runtime-Offline-956537?style=flat-square" alt="Offline runtime" />
-  <img src="https://img.shields.io/badge/CLI-0.11.0-293B49?style=flat-square" alt="CLI 0.11.0" />
+  <img src="https://img.shields.io/badge/CLI-0.12.0-293B49?style=flat-square" alt="CLI 0.12.0" />
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
   <a href="#privacy">Privacy</a>
 </p>
 
-**Saaya** is a terminal tool for one Android phone. Check in on a walk, mark a concern, and decide whether to keep a local summary. With a compatible Termux:API service, you can also compare recent Wi-Fi results manually or on a timer. No Saaya APK, root access or external hardware is required.
+**Saaya** is a terminal tool for one Android phone. Check in on a walk, mark a concern, and decide whether to keep a local summary. With a compatible Termux:API service, you can also compare recent Wi-Fi results manually or on a timer. No root access or external hardware is required. The terminal-only checks need no Saaya APK; BLE testing optionally uses a separate Android companion.
 
 > *रास्ते चाहे जो भी हों, अपने सफ़र का हिसाब अपने पास रहे।*
 
@@ -72,6 +72,34 @@ Press **Y** and Enter to confirm. Saaya checks the Android Wi-Fi cache immediate
 
 Keep the Termux session active. The live display shows an attempt progress bar, accepted sample messages and a countdown until the next planned read. The bar measures attempts, not coverage or safety. The countdown refreshes about every five seconds in a compatible interactive terminal. Saaya displays repeat notices in the terminal. It does not start a background service, verify movement or guarantee screen-off coverage. See [setup and timer behavior](docs/WALK.md#automatic-monitoring).
 
+## Multi-sensor context
+
+Press **M** in the dashboard or walk menu to run an explicit context check,
+or use these commands:
+
+```sh
+python -m saaya sensors --demo
+python -m saaya sensors --yes
+python -m saaya sensors --yes --only gps motion
+python -m saaya sensors --yes --only cellular --json
+```
+
+With Termux:API and appropriate permissions, Saaya can review fresh Wi-Fi
+cache counts, coarse own-device GPS displacement, a short linear acceleration
+sample, and cellular registration/technology counts. The optional BLE path
+uses the existing [Android companion](android/README.md) to export a 10-second
+aggregate advertisement count:
+
+```sh
+python -m saaya sensors --yes --ble-report ~/storage/downloads/saaya-feasibility.json
+```
+
+The terminal distinguishes current checks (possibly cached), partial data,
+unverified BLE imports and unavailable sources. Only own-device movement
+cues are combined; radio counts remain separate and no safety score is produced.
+The context check saves nothing and does not run in the existing Wi-Fi
+timer. See the [sensor setup and limitations](docs/SENSORS.md).
+
 ## 🚶 Start a walk
 
 Run `python -m saaya walk` or press **W** on the dashboard. Only use the menu when stopped somewhere safe.
@@ -82,6 +110,7 @@ Run `python -m saaya walk` or press **W** on the dashboard. Only use the menu wh
 | **T** | Read how to find Android's unknown tracker alerts. |
 | **W** / **A** | Check the Wi-Fi cache once or start a timed run. |
 | **R** | Review your counts. |
+| **M** | Run a separate, unsaved sensor context check. |
 | **S** / **Q** | Confirm a local save or discard the walk. |
 
 **Optional Wi-Fi mode** requires `termux-wifi-scaninfo`, a compatible Termux:API service and Android permissions. Run `python -m saaya doctor --check-wifi --yes` for one test read. This processes addresses temporarily in memory. Plain Termux users can skip it.
@@ -138,6 +167,7 @@ Press **Enter** after each selection. Try **S → J → F → E → Q**.
 | Key | Action |
 |---|---|
 | **W** / **T** | Start a separate walk or view Android tracker help. |
+| **M** | Run a foreground sensor context check. |
 | **S** | Start a session and select it. |
 | **J** | Choose a travel mode. Enter estimated minutes and metres or leave either blank. Confirm with **Y**. |
 | **F** | Finish the session. You can still edit journey details later. |
@@ -198,6 +228,7 @@ You can remove a session with **D**. To remove all sessions closed at least 30 d
 |---|---|
 | Terminal style and responsive controls | [saaya/terminal.py](saaya/terminal.py) |
 | Terminal commands and dashboard | [saaya/cli.py](saaya/cli.py) · [saaya/dashboard.py](saaya/dashboard.py) |
+| Multi-sensor context | [saaya/sensors.py](saaya/sensors.py) · [Sensor guide](docs/SENSORS.md) |
 | Walk and optional cache reader | [saaya/walk.py](saaya/walk.py) · [saaya/wifi.py](saaya/wifi.py) |
 | Validation and summaries | [saaya/feasibility.py](saaya/feasibility.py) · [saaya/analysis.py](saaya/analysis.py) |
 | Storage, journeys and exports | [saaya/sessions.py](saaya/sessions.py) · [saaya/journey.py](saaya/journey.py) · [saaya/export.py](saaya/export.py) |
